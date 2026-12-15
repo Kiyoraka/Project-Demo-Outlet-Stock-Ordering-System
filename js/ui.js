@@ -151,6 +151,10 @@ window.App = window.App || {};
     dateTime: function dateTime(value) {
       return format.date(value) + ", " + format.time(value);
     },
+    // count(1, "order") -> "1 order", count(3, "order") -> "3 orders"
+    count: function count(value, singular, plural) {
+      return format.number(value) + " " + (value === 1 ? singular : (plural || singular + "s"));
+    },
     qty: function qty(value, unit) {
       return format.number(value) + " " + unit;
     },

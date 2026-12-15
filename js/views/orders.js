@@ -65,7 +65,7 @@ App.views = App.views || {};
 
     const banner = session.role === "storeKeeper"
       ? ui.actionBanner("Need stock? Start a new order - it goes to your Outlet Manager first.", "New order", "#/orders/new")
-      : ui.actionBanner(store.queueFor(session).length + " order(s) waiting for your review.", "Review orders", "#/approvals", { calm: !store.queueFor(session).length });
+      : ui.actionBanner(format.count(store.queueFor(session).length, "order") + " waiting for your review.", "Review orders", "#/approvals", { calm: !store.queueFor(session).length });
 
     return h("div", null,
       h("h1", { class: "page-title" }, session.role === "storeKeeper" ? "My orders" : "Orders"),
@@ -73,7 +73,7 @@ App.views = App.views || {};
       ui.card(null, h("div", null,
         h("div", { class: "filters" },
           h("div", { class: "field" }, h("label", { class: "field-label", for: "status-filter" }, "Show"), statusSelect),
-          h("p", { class: "muted" }, list.length + " order(s)" + (isHq && session.hqOutletFilter ? " at " + store.outletLabel(session.hqOutletFilter) : ""))),
+          h("p", { class: "muted" }, format.count(list.length, "order") +(isHq && session.hqOutletFilter ? " at " + store.outletLabel(session.hqOutletFilter) : ""))),
         ui.dataTable(columns, list.slice(0, 60), {
           empty: "No orders here yet.",
           onRowClick: function (order) { App.router.go("#/orders/" + order.id); },
