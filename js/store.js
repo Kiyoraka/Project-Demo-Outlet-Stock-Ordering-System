@@ -286,5 +286,119 @@ window.App = window.App || {};
     },
   };
 
+  // ---------- Order actions ----------
+
+  function historyEvent(session, action, extra) {
+    return Object.assign({ at: new Date().toISOString(), by: session.name, role: session.role, action: action }, extra || {});
+  }
+
+  // The quantity each role is shown: the outlet never sees HQ's working numbers, only what it sent and,
+  // once final, what was approved (the minutes: the outlet sees 70, not 100).
+  store.visibleQty = function visibleQty(order, line, role) {
+    if (App.roles[role].scope === "hq") {
+      return line.current;
+    }
+    if (order.status === "waitingHqStaff" || order.status === "waitingApprover") {
+      return line.outletQty;
+    }
+    return line.current;
+  };
+
+  store.saveOrder = function saveOrder(draft, submit) {
+    const session = this.state.session;
+    let order = draft.id ? this.order(draft.id) : null;
+    const lines = draft.lines.filter(function (entry) { return entry.qty > 0; }).map(function (entry) {
+      return { itemId: entry.itemId, requested: entry.qty, outletQty: entry.qty, current: entry.qty, received: null, shortReason: "" };
+    });
+    if (!order) {
+      order = {
+        id: "ON-" + String(this.state.nextOrderNumber).padStart(4, "0"),
+        outletId: session.outletId,
+        createdAt: new Date().toISOString(),
+        history: [],
+        returnReason: "",
+        sentAt: null,
+        receiving: null,
+      };
+      this.state.nextOrderNumber += 1;
+      this.state.orders.push(order);
+    }
+    order.supplierId = draft.supplierId;
+    order.peopleServed = draft.peopleServed;
+    order.lines = lines;
+    order.status = submit ? "waitingManager" : "draft";
+    if (submit) {
+      order.returnReason = "";
+      order.history.push(historyEvent(session, "submitted"));
+    }
+    this.save();
+    return order;
+  };
+
+  store.deleteDraft = function deleteDraft(orderId) {
+    this.state.orders = this.state.orders.filter(function (order) { return !(order.id === orderId && order.status === "draft"); });
+    this.save();
+  };
+
+  // changes: [{ itemId, qty, reason }] - every changed quantity is written to the history with its reason (R7)
+  store.changeQuantities = function changeQuantities(orderId, changes) {
+    const session = this.state.session;
+    const order = this.order(orderId);
+    changes.forEach(function (change) {
+      const line = order.lines.find(function (entry) { return entry.itemId === change.itemId; });
+      if (!line || line.current === change.qty) {
+        return;
+      }
+      order.history.push(historyEvent(session, "changed quantity", { itemId: line.itemId, from: line.current, to: change.qty, reason: change.reason }));
+      line.current = change.qty;
+      if (session.role === "outletManager") {
+        line.outletQty = change.qty;
+      }
+    });
+    this.save();
+  };
+
+  const nextStep = {
+    outletManager: { from: "waitingManager", to: "waitingHqStaff", action: "sent to HQ" },
+    hqStaff: { from: "waitingHqStaff", to: "waitingApprover", action: "approved" },
+    hqApprover: { from: "waitingApprover", to: "approved", action: "final approved" },
+  };
+
+  store.canReview = function canReview(order, session) {
+    const step = nextStep[session.role];
+    if (!step || order.status !== step.from) {
+      return false;
+    }
+    return session.role !== "outletManager" || order.outletId === session.outletId;
+  };
+
+  store.advanceOrder = function advanceOrder(orderId) {
+    const session = this.state.session;
+    const order = this.order(orderId);
+    const step = nextStep[session.role];
+    if (!step || order.status !== step.from) {
+      return null;
+    }
+    if (session.role === "outletManager") {
+      order.lines.forEach(function (line) { line.outletQty = line.current; });
+    }
+    order.status = step.to;
+    order.history.push(historyEvent(session, step.action));
+    this.save();
+    return order;
+  };
+
+  // The manager returns to the Store Keeper (a draft again); HQ returns to the Outlet Manager.
+  store.returnOrder = function returnOrder(orderId, reason) {
+    const session = this.state.session;
+    const order = this.order(orderId);
+    const toManager = App.roles[session.role].scope === "hq";
+    order.status = toManager ? "waitingManager" : "draft";
+    order.returnReason = reason;
+    order.history.push(historyEvent(session, toManager ? "returned to outlet manager" : "returned to store keeper", { reason: reason }));
+    this.save();
+    return order;
+  };
+
   App.store = store;
 })(window.App);

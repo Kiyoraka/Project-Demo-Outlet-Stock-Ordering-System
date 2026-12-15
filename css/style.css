@@ -64,6 +64,10 @@ img, svg {
   display: block;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -914,6 +918,12 @@ img, svg {
   color: var(--muted);
   font-size: 15px;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.steps li svg {
+  width: 18px;
+  height: 18px;
 }
 
 .steps li.is-done {
@@ -1299,6 +1309,10 @@ img, svg {
 
   .data-table.is-responsive td:last-child {
     border-bottom: 0;
+  }
+
+  .data-table.is-responsive td.hide-phone {
+    display: none;
   }
 
   .data-table.is-responsive .row-note {
