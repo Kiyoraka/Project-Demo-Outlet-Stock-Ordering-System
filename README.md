@@ -1,22 +1,66 @@
-# Project Demo Outlet Stock Ordering System
+# Sajian Nusantara - Outlet Stock & Ordering (clickable demo)
 
-A mockup in plain HTML, CSS and JavaScript. There is nothing to install and nothing to build.
+A clickable demo of a web system for a food business with 16 outlets and two suppliers: the outlets order stock,
+every order passes a four-step approval, the final order is emailed to the supplier, the outlet confirms what
+arrived, and head office sees stock, orders and differences on one dashboard.
 
-## How to open it
+**Try it:** https://kiyoraka.github.io/Project-Demo-Outlet-Stock-Ordering-System/
 
-- Double-click `index.html`, or
-- open the folder in VS Code and start Live Server.
+Everything in the demo is made up, and everything you click is kept only in your own browser (localStorage).
+Use **Reset demo** at any time to start again.
+
+## Sign in
+
+Type a username and password, or tap a demo account and it fills itself in.
+
+| Role | Username | Password | What they do |
+|------|----------|----------|--------------|
+| Store Keeper | `aina` | `demo1234` | Orders, daily stock-out, confirming deliveries |
+| Outlet Manager | `hafiz` | `demo1234` | Checks the outlet's orders before HQ |
+| HQ Staff | `meiling` | `demo1234` | First HQ check |
+| HQ Approver | `farah` | `demo1234` | Final approval, supplier orders, settings |
+
+The role can also be switched from the menu at the top of every page.
+
+## The five-minute walkthrough
+
+The **Demo guide** page (in the menu) runs this with one button per step:
+
+1. **Store Keeper** keys in an order. 120 kg of rice is blocked (over HQ's limit); 45 sugar is allowed but marked red.
+2. **Outlet Manager** checks it and may change a quantity - only with a reason. After it goes to HQ the outlet cannot change it.
+3. **HQ Staff** do the first check; orders over a limit are flagged.
+4. **HQ Approver** opens the rice order (100 kg asked, 80 after the manager), makes it 70 with a reason and locks it. The history, with every reason, is shown to HQ only.
+5. **HQ Approver** sends the combined order to each supplier. The email preview shows final quantities only.
+6. **Store Keeper** confirms the delivery: what arrived, when, a reason for anything short and a photo of the signed Delivery Order.
+7. **HQ** sees waiting approvals, short deliveries, missing daily logs and over-limit items on the dashboard; reports export to Excel (CSV) and PDF (print).
+
+## What is in the demo
+
+- Order form with the outlet's balance, a suggested quantity from the number of people served, and HQ's limits checked as you type (block or warn, set per item)
+- Approval chain Store Keeper -> Outlet Manager -> HQ Staff -> HQ Approver, with return, lock and a full history of changes and reasons
+- Combined supplier orders for wet and dry goods, email preview, send log with resend
+- Receiving with shortfall reasons and Delivery Order upload; main stock, daily stock-out log, stock counts with reasons
+- HQ and outlet dashboards, reports by outlet / item / ordered vs received / stock usage, notifications per role
+- Settings: order limits, people scale, prices, supplier emails, outlets, cut-off time, whether suppliers see reasons
+- Works on a phone and on a desktop
+
+## How to open it locally
+
+Nothing to install and nothing to build. Double-click `index.html`, or open the folder in VS Code and start Live Server.
 
 ## Where things are
 
-| File | What it holds |
+| Path | What it holds |
 |------|---------------|
-| `index.html` | the page's structure |
-| `css/style.css` | the look (phone first, wider screens after) |
-| `js/app.js` | the data, hard-coded as plain objects at the top, and the code that draws it |
-
-To change what the page shows, edit the objects at the top of `js/app.js` and reload.
+| `index.html` | the page and the scripts, loaded in order |
+| `css/style.css` | the look: brand colours, layout, phone and desktop |
+| `assets/` | the logo (`logo.svg`) and the mark used for the favicon (`logo-mark.svg`) |
+| `js/seed-data.js` | the demo's made-up data: outlets, suppliers, items, limits and the orders that tell the story |
+| `js/store.js` | the data kept in the browser and every action (order, approve, send, receive, log stock) |
+| `js/ui.js` | small building blocks: icons, banner, cards, tables, toast, window |
+| `js/router.js` | the pages by address, who may open them, and the menu |
+| `js/views/` | one file per page |
 
 ## Hosting
 
-It is a static site: any static host can serve the folder exactly as it is, with no build command.
+A static site: GitHub Pages serves the `main` branch as it is. Every push to `main` updates the live demo.
