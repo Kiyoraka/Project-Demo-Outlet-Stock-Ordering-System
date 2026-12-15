@@ -145,7 +145,8 @@ window.App = window.App || {};
 
     // Past orders over the last three weeks, already received: they fill the reports.
     outlets.forEach(function (outlet, outletIndex) {
-      for (let day = 20; day >= 2; day -= 3) {
+      // every outlet orders every third day, each on its own rhythm, so the daily charts read like a real month
+      for (let day = 20 - (outletIndex % 3); day >= 2; day -= 3) {
         const supplier = suppliers[(day + outletIndex) % 2];
         const choices = items.filter(function (item) { return item.category === supplier.category; });
         const lineCount = 3 + Math.floor(random() * 3);
