@@ -61,11 +61,12 @@ window.App = window.App || {};
     { itemId: "coconut-milk", perHundred: 6 },
   ];
 
+  // Demo accounts. The passwords are shown on the sign-in page on purpose: this is a public demo, nothing is protected.
   const users = {
-    storeKeeper: { name: "Aina", title: "Store Keeper" },
-    outletManager: { name: "Hafiz", title: "Outlet Manager" },
-    hqStaff: { name: "Mei Ling", title: "HQ Staff" },
-    hqApprover: { name: "Farah", title: "HQ Approver" },
+    storeKeeper: { name: "Aina", title: "Store Keeper", username: "aina", password: "demo1234" },
+    outletManager: { name: "Hafiz", title: "Outlet Manager", username: "hafiz", password: "demo1234" },
+    hqStaff: { name: "Mei Ling", title: "HQ Staff", username: "meiling", password: "demo1234" },
+    hqApprover: { name: "Farah", title: "HQ Approver", username: "farah", password: "demo1234" },
   };
 
   // A small repeatable random generator, so every reset builds the same demo.

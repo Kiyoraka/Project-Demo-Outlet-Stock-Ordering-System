@@ -366,6 +366,47 @@ img, svg {
   font-size: 15px;
 }
 
+.account-login {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--grey-soft);
+  color: var(--ink);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 14px;
+}
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0 14px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.login-divider::before, .login-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line-strong);
+}
+
+.input-with-button {
+  display: flex;
+  gap: 8px;
+}
+
+.input-with-button .input {
+  flex: 1;
+}
+
+.btn.is-pressed {
+  background: var(--teal-dark);
+  transform: scale(0.98);
+}
+
 .login-note {
   margin: 20px 0 0;
   padding: 14px 16px;

@@ -56,7 +56,7 @@ window.App = window.App || {};
 
     load: function load() {
       const saved = readStorage();
-      if (saved && saved.version === 1) {
+      if (saved && saved.version === 1 && saved.users && saved.users.storeKeeper && saved.users.storeKeeper.username) {
         this.state = saved;
       } else {
         this.state = App.createSeed();
@@ -82,6 +82,15 @@ window.App = window.App || {};
       const user = this.state.users[role];
       this.state.session = { role: role, outletId: outletId || "OUT01", name: user.name };
       this.save();
+    },
+
+    // The demo's sign-in: the role whose username and password match, or null
+    roleForLogin: function roleForLogin(username, password) {
+      const users = this.state.users;
+      const wanted = String(username || "").trim().toLowerCase();
+      return Object.keys(users).find(function (role) {
+        return users[role].username === wanted && users[role].password === password;
+      }) || null;
     },
 
     switchRole: function switchRole(role) {
