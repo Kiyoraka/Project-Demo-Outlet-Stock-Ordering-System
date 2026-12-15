@@ -1263,6 +1263,18 @@ img, svg {
   font-size: 15px;
 }
 
+.notice-text .notice-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.notice-email svg {
+  width: 16px;
+  height: 16px;
+}
+
 .guide-steps {
   display: grid;
   gap: 14px;
