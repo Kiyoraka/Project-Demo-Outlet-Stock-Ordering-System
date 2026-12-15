@@ -1,0 +1,101 @@
+/* Project Demo Outlet Stock Ordering System - mockup styles. Plain CSS, no build step. Phone first, wider screens below. */
+
+:root {
+  --color-background: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-text: #1a2130;
+  --color-muted: #5b6a82;
+  --color-line: #d7dde8;
+  --color-accent: #6d4fc2;
+  --radius: 12px;
+  --gap: 16px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+
+.site-header {
+  /* the header's text lines up with the page's column on wide screens */
+  padding: 24px max(var(--gap), calc((100% - 1100px) / 2 + var(--gap)));
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.site-header h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.site-header p {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+}
+
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--gap);
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--gap);
+}
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  padding: var(--gap);
+}
+
+.card h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.card p {
+  margin: 0 0 12px;
+  color: var(--color-muted);
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #ffffff;
+  font-size: 13px;
+}
+
+.empty-note {
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.site-footer {
+  padding: var(--gap);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+@media (min-width: 720px) {
+  .card-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .card-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

@@ -1,0 +1,14 @@
+# Claude Code & Project
+Project Resources
+.claude
+
+# Editors and the operating system
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+
+# Temp
+/[Tt]emp/
+*.log
