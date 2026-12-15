@@ -256,7 +256,8 @@ window.App = window.App || {};
     return h("section", { class: "action-banner" + (settings.calm ? " is-calm" : ""), "aria-label": "Next action" },
       h("div", { class: "action-banner-text" },
         h("p", null, message),
-        buttonLabel ? h("a", { class: "btn btn-lg", href: href }, buttonLabel, icon("arrowRight")) : null),
+        buttonLabel && settings.onClick ? h("button", { class: "btn btn-lg", type: "button", onClick: settings.onClick }, buttonLabel, icon("arrowRight")) : null,
+        buttonLabel && !settings.onClick ? h("a", { class: "btn btn-lg", href: href }, buttonLabel, icon("arrowRight")) : null),
       bannerArt());
   }
 
