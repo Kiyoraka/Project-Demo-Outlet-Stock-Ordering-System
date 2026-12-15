@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 52" role="img" aria-label="Sajian Nusantara">
+  <defs>
+    <pattern id="weave" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="#E8A33D"/>
+      <path d="M0 0H6M0 0V6" stroke="#B9791F" stroke-width="1.1"/>
+    </pattern>
+    <clipPath id="dome">
+      <path d="M6 40C6 22 17 12 32 12C47 12 58 22 58 40Z"/>
+    </clipPath>
+  </defs>
+  <circle cx="32" cy="8" r="4" fill="#E8A33D" stroke="#B9791F" stroke-width="1.2"/>
+  <rect x="30.5" y="10" width="3" height="4" fill="#B9791F"/>
+  <path d="M6 40C6 22 17 12 32 12C47 12 58 22 58 40Z" fill="url(#weave)"/>
+  <path d="M14 22C18 17 24 14.5 32 14.5" fill="none" stroke="#FFF3D6" stroke-width="2" stroke-linecap="round" opacity="0.7" clip-path="url(#dome)"/>
+  <path d="M6 40C6 22 17 12 32 12C47 12 58 22 58 40Z" fill="none" stroke="#B9791F" stroke-width="1.5"/>
+  <rect x="4" y="38.5" width="56" height="5" rx="2.5" fill="#D18E2A"/>
+  <rect x="2" y="47" width="60" height="3" rx="1.5" fill="#0F5E5A"/>
+</svg>
