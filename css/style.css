@@ -552,23 +552,93 @@ img, svg {
   right: 0;
   bottom: 0;
   z-index: 20;
-  display: flex;
-  overflow-x: auto;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  overflow: hidden;
   background: var(--teal);
   box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
 .bottom-nav .nav-link {
-  flex: 1 0 84px;
   flex-direction: column;
-  gap: 2px;
-  min-height: 68px;
-  padding: 8px 6px;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 66px;
+  padding: 8px 2px;
+  border: 0;
   border-radius: 0;
-  border-left: 0;
+  background: transparent;
   font-size: 13px;
   text-align: center;
+  cursor: pointer;
+}
+
+.bottom-nav .nav-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar-mobile-brand .topbar-icons {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.topbar-icons.desktop-only {
+  display: none;
+}
+
+.sheet-links {
+  display: grid;
+  gap: 6px;
+}
+
+.sheet-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sheet-link svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: var(--teal);
+}
+
+.sheet-link:hover, .sheet-link.is-active {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.sheet-link:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.sheet-link:focus-visible {
+  outline: 3px solid var(--saffron);
+  outline-offset: 2px;
+}
+
+.sheet-link .nav-count {
+  margin-left: auto;
 }
 
 .bottom-nav .nav-link.is-active {
@@ -771,6 +841,11 @@ img, svg {
   font-size: 46px;
   font-weight: 800;
   line-height: 1;
+}
+
+.stat-number.is-text {
+  font-size: 28px;
+  line-height: 1.1;
 }
 
 .stat-card.is-danger {
@@ -1481,6 +1556,11 @@ img, svg {
 
   .bottom-nav, .topbar-mobile-brand {
     display: none;
+  }
+
+  .topbar-icons.desktop-only {
+    display: flex;
+    gap: 10px;
   }
 
   .main {

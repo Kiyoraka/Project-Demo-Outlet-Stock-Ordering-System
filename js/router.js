@@ -114,15 +114,72 @@ App.views = App.views || {};
     return 0;
   }
 
+  // One-word labels for the phone's bottom bar
+  const shortLabels = { "Dashboard": "Home", "New order": "New", "My orders": "Orders", "Review orders": "Review", "Supplier orders": "Suppliers", "Demo guide": "Guide" };
+  const BOTTOM_TABS = 4;
+
+  function isActive(entry, currentPath) {
+    const target = entry.href.slice(2);
+    return currentPath === target || (target !== "orders" && currentPath.indexOf(target + "/") === 0) ||
+      (target === "orders" && /^orders\/(?!new)/.test(currentPath));
+  }
+
+  function navLink(entry, session, currentPath, short) {
+    const active = isActive(entry, currentPath);
+    const count = entry.count ? navCount(entry.count, session) : 0;
+    return h("a", { class: "nav-link" + (active ? " is-active" : ""), href: entry.href, "aria-current": active ? "page" : null },
+      ui.icon(entry.icon), h("span", { class: "nav-label" }, short ? (shortLabels[entry.label] || entry.label) : entry.label),
+      count ? h("span", { class: "nav-count" }, count) : null);
+  }
+
   function navLinks(session, currentPath) {
-    return (navByRole[session.role] || []).map(function (entry) {
-      const target = entry.href.slice(2);
-      const active = currentPath === target || (target !== "orders" && currentPath.indexOf(target + "/") === 0) ||
-        (target === "orders" && /^orders\/(?!new)/.test(currentPath));
-      const count = entry.count ? navCount(entry.count, session) : 0;
-      return h("a", { class: "nav-link" + (active ? " is-active" : ""), href: entry.href, "aria-current": active ? "page" : null },
-        ui.icon(entry.icon), h("span", null, entry.label), count ? h("span", { class: "nav-count" }, count) : null);
+    return (navByRole[session.role] || []).map(function (entry) { return navLink(entry, session, currentPath, false); });
+  }
+
+  // The phone's bar: up to five equal tabs; with more pages, the first four and a More sheet for the rest.
+  function bottomNav(session, currentPath) {
+    const entries = navByRole[session.role] || [];
+    if (entries.length <= BOTTOM_TABS + 1) {
+      return entries.map(function (entry) { return navLink(entry, session, currentPath, true); });
+    }
+    const main = entries.slice(0, BOTTOM_TABS);
+    const rest = entries.slice(BOTTOM_TABS);
+    const restActive = rest.some(function (entry) { return isActive(entry, currentPath); });
+    const restCount = rest.reduce(function (sum, entry) { return sum + (entry.count ? navCount(entry.count, session) : 0); }, 0);
+    const moreButton = h("button", { class: "nav-link" + (restActive ? " is-active" : ""), type: "button", "aria-haspopup": "dialog", onClick: function () {
+      openMoreSheet(session, currentPath, rest);
+    } }, ui.icon("list"), h("span", { class: "nav-label" }, "More"), restCount ? h("span", { class: "nav-count" }, restCount) : null);
+    return main.map(function (entry) { return navLink(entry, session, currentPath, true); }).concat([moreButton]);
+  }
+
+  function openMoreSheet(session, currentPath, entries) {
+    const links = entries.map(function (entry) {
+      const link = navLink(entry, session, currentPath, false);
+      link.className = "sheet-link" + (isActive(entry, currentPath) ? " is-active" : "");
+      link.addEventListener("click", ui.closeModal);
+      return link;
     });
+    ui.openModal("More", h("nav", { class: "sheet-links", "aria-label": "More pages" },
+      links,
+      h("button", { class: "sheet-link", type: "button", onClick: function () {
+        ui.closeModal();
+        App.resetDemo();
+      } }, ui.icon("refresh"), h("span", { class: "nav-label" }, "Reset demo")),
+      h("button", { class: "sheet-link", type: "button", onClick: signOut }, ui.icon("logout"), h("span", { class: "nav-label" }, "Sign out"))));
+  }
+
+  function signOut() {
+    ui.closeModal();
+    App.store.signOut();
+    window.location.hash = "#/login";
+  }
+
+  function iconButtons(session, className) {
+    const noticeCount = App.notices ? App.notices.unreadCount(session) : 0;
+    return h("div", { class: className },
+      h("a", { class: "icon-button", href: "#/notifications", "aria-label": "Notifications (" + noticeCount + ")" },
+        ui.icon("bell"), noticeCount ? h("span", { class: "count-badge" }, noticeCount) : null),
+      h("button", { class: "icon-button", type: "button", "aria-label": "Sign out", title: "Sign out", onClick: signOut }, ui.icon("logout")));
   }
 
   function roleSelect(session) {
@@ -161,21 +218,17 @@ App.views = App.views || {};
   }
 
   function topbar(session) {
-    const noticeCount = App.notices ? App.notices.unreadCount(session) : 0;
     return h("header", { class: "topbar" },
-      h("div", { class: "topbar-mobile-brand" }, h("img", { src: "assets/logo-mark.svg", alt: "" }), h("span", null, "Sajian Nusantara")),
+      h("div", { class: "topbar-mobile-brand" },
+        h("img", { src: "assets/logo-mark.svg", alt: "" }), h("span", null, "Sajian Nusantara"),
+        iconButtons(session, "topbar-icons")),
       h("div", { class: "greeting" },
         h("h1", null, ui.format.greeting() + ", " + session.name),
         h("p", null, ui.format.longDate() + " · " + App.roles[session.role].title + (App.store.isHq() ? " · Head office" : " · " + App.store.outletLabel(session.outletId)))),
       h("div", { class: "topbar-tools" },
         outletSelect(session),
         roleSelect(session),
-        h("a", { class: "icon-button", href: "#/notifications", "aria-label": "Notifications (" + noticeCount + ")" },
-          ui.icon("bell"), noticeCount ? h("span", { class: "count-badge" }, noticeCount) : null),
-        h("button", { class: "icon-button", type: "button", "aria-label": "Sign out", title: "Sign out", onClick: function () {
-          App.store.signOut();
-          window.location.hash = "#/login";
-        } }, ui.icon("logout"))));
+        iconButtons(session, "topbar-icons desktop-only")));
   }
 
   function shell(session, path, content) {
@@ -189,7 +242,7 @@ App.views = App.views || {};
       h("div", { class: "main" },
         topbar(session),
         h("main", { id: "page" }, content)),
-      h("nav", { class: "bottom-nav", "aria-label": "Main" }, navLinks(session, path)));
+      h("nav", { class: "bottom-nav", "aria-label": "Main" }, bottomNav(session, path)));
   }
 
   function notAllowed() {

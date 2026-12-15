@@ -266,7 +266,7 @@ window.App = window.App || {};
     return h("article", { class: "stat-card" + (settings.danger ? " is-danger" : "") + (settings.good ? " is-good" : "") },
       h("div", { class: "stat-title" }, title),
       h("div", { class: "stat-bottom" },
-        h("div", { class: "stat-number" }, value),
+        h("div", { class: "stat-number" + (typeof value === "number" ? "" : " is-text") }, value),
         href ? h("a", { class: "btn btn-small " + (settings.danger ? "btn-danger" : "btn-outline"), href: href }, settings.buttonLabel || "View") : null));
   }
 
