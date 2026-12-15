@@ -1309,6 +1309,11 @@ img, svg {
   font-weight: 800;
 }
 
+.guide-step .btn {
+  white-space: normal;
+  text-align: left;
+}
+
 .guide-step h3 {
   margin-bottom: 4px;
   font-size: 19px;
