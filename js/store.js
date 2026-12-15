@@ -400,5 +400,128 @@ window.App = window.App || {};
     return order;
   };
 
+  // ---------- Supplier orders ----------
+
+  // Approved orders of one supplier, combined: { itemId: { outletId: qty } } plus the outlets taking part
+  store.combinedOrder = function combinedOrder(supplierId) {
+    const orders = this.ordersWithStatus(["approved"]).filter(function (order) { return order.supplierId === supplierId; });
+    const byItem = {};
+    const outletIds = [];
+    orders.forEach(function (order) {
+      if (outletIds.indexOf(order.outletId) === -1) {
+        outletIds.push(order.outletId);
+      }
+      order.lines.forEach(function (line) {
+        byItem[line.itemId] = byItem[line.itemId] || {};
+        byItem[line.itemId][order.outletId] = (byItem[line.itemId][order.outletId] || 0) + line.current;
+      });
+    });
+    outletIds.sort();
+    return { orders: orders, byItem: byItem, outletIds: outletIds };
+  };
+
+  store.sendToSupplier = function sendToSupplier(supplierId) {
+    const session = this.state.session;
+    const combined = this.combinedOrder(supplierId);
+    const now = new Date().toISOString();
+    combined.orders.forEach(function (order) {
+      order.status = "sent";
+      order.sentAt = now;
+      order.history.push(historyEvent(session, "sent to supplier"));
+    });
+    this.state.sendLog.unshift({
+      id: "SEND-" + Date.now(),
+      supplierId: supplierId,
+      at: now,
+      status: "sent",
+      orderIds: combined.orders.map(function (order) { return order.id; }),
+      lines: Object.keys(combined.byItem).length,
+      note: "Combined order for " + combined.outletIds.length + " outlet" + (combined.outletIds.length === 1 ? "" : "s"),
+    });
+    this.save();
+    return combined.orders.length;
+  };
+
+  store.resend = function resend(logId) {
+    const entry = this.state.sendLog.find(function (row) { return row.id === logId; });
+    if (entry) {
+      entry.status = "sent";
+      entry.at = new Date().toISOString();
+      entry.note = entry.note.replace(/ - .*$/, "") + " - resent";
+      this.save();
+    }
+  };
+
+  // ---------- Receiving and stock ----------
+
+  function addMovement(state, session, outletId, itemId, qty, type, note) {
+    state.stock[outletId][itemId] = Math.max(0, (state.stock[outletId][itemId] || 0) + qty);
+    state.stockMovements.unshift({
+      id: "MOV-" + Date.now() + "-" + itemId,
+      outletId: outletId,
+      itemId: itemId,
+      qty: qty,
+      type: type,
+      note: note,
+      at: new Date().toISOString(),
+      by: session.name,
+    });
+  }
+
+  // entries: [{ itemId, received, reason }]; doFile: { name, dataUrl } or null (R10, R11)
+  store.confirmReceiving = function confirmReceiving(orderId, entries, receivedAt, doFile) {
+    const session = this.state.session;
+    const state = this.state;
+    const order = this.order(orderId);
+    entries.forEach(function (entry) {
+      const line = order.lines.find(function (row) { return row.itemId === entry.itemId; });
+      line.received = entry.received;
+      line.shortReason = entry.received < line.current ? entry.reason : "";
+      if (entry.received > 0) {
+        addMovement(state, session, order.outletId, line.itemId, entry.received, "received", "Order " + order.id);
+      }
+    });
+    const short = order.lines.some(function (line) { return line.received < line.current; });
+    order.status = short ? "shortReceived" : "received";
+    order.receiving = { at: receivedAt, by: session.name, doFile: doFile || null };
+    order.history.push(historyEvent(session, "received"));
+    this.save();
+    return order;
+  };
+
+  // entries: [{ itemId, qty }] - today's stock-out for the session's outlet (R2); a second log today replaces the first
+  store.logStockOut = function logStockOut(entries) {
+    const session = this.state.session;
+    const state = this.state;
+    const today = App.dateKey();
+    const outletId = session.outletId;
+    const previous = state.dailyLogs.find(function (log) { return log.outletId === outletId && log.date === today; });
+    if (previous) {
+      previous.entries.forEach(function (entry) { state.stock[outletId][entry.itemId] += entry.qty; });
+      state.dailyLogs = state.dailyLogs.filter(function (log) { return log !== previous; });
+    }
+    const kept = entries.filter(function (entry) { return entry.qty > 0; });
+    kept.forEach(function (entry) {
+      addMovement(state, session, outletId, entry.itemId, -entry.qty, "used", "Daily stock-out");
+    });
+    state.dailyLogs.push({ id: "LOG-" + outletId + "-" + Date.now(), outletId: outletId, date: today, at: new Date().toISOString(), by: session.name, entries: kept });
+    this.save();
+  };
+
+  // A stock count: the balance becomes what was counted, with the reason kept in the history
+  store.adjustStock = function adjustStock(itemId, countedQty, reason) {
+    const session = this.state.session;
+    const difference = countedQty - this.balance(session.outletId, itemId);
+    if (difference !== 0) {
+      addMovement(this.state, session, session.outletId, itemId, difference, "adjustment", reason);
+      this.save();
+    }
+    return difference;
+  };
+
+  store.movementsFor = function movementsFor(outletId, itemId) {
+    return this.state.stockMovements.filter(function (row) { return row.outletId === outletId && row.itemId === itemId; });
+  };
+
   App.store = store;
 })(window.App);
