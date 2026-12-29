@@ -34,6 +34,9 @@ window.App = window.App || {};
     return value.getFullYear() + "-" + String(value.getMonth() + 1).padStart(2, "0") + "-" + String(value.getDate()).padStart(2, "0");
   };
 
+  // A month younger than this has too few days to talk about: Finance opens on the month before
+  App.EARLY_DAYS = 7;
+
   App.shiftDay = function shiftDay(dateKey, days) {
     const date = new Date(dateKey + "T12:00:00");
     date.setDate(date.getDate() + days);
@@ -764,7 +767,7 @@ window.App = window.App || {};
   // A stock count: the balance becomes what was counted, with the reason kept in the history
   store.adjustStock = function adjustStock(itemId, countedQty, reason) {
     const session = this.state.session;
-    const difference = countedQty - this.balance(session.outletId, itemId);
+    const difference = tidy(countedQty - this.balance(session.outletId, itemId));
     if (difference !== 0) {
       addMovement(this.state, session, session.outletId, itemId, difference, "adjustment", reason);
       this.save();

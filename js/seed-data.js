@@ -378,17 +378,20 @@ window.App = window.App || {};
     });
     priceHistory.chicken = [{ from: START, price: 9.4 }, { from: dateKeyDaysAgo(10), price: 9.8 }];
 
-    // People per meal and the chef's usage: every outlet, every day of this month and the month before. Three outlets
+    // People per meal and the chef's usage: every outlet, every day of this month and the month before. In the first days
+    // of a month last month is still open, so the data starts one month earlier and that older month is the locked one.
+    // Three outlets
     // have not logged today and one missed a day, so the "missing" flags have something to flag.
     const dailyLogs = [];
     const dayRecords = [];
     const missingToday = ["OUT01", "OUT09", "OUT12"];
     const now = new Date();
-    const firstDay = new Date(now.getFullYear(), now.getMonth() - 1, 1, 12);
+    const firstDay = new Date(now.getFullYear(), now.getMonth() - (now.getDate() <= App.EARLY_DAYS ? 2 : 1), 1, 12);
     const daysBack = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12) - firstDay) / 86400000);
+    const runningOver = 5 + (now.getDate() <= App.EARLY_DAYS ? now.getDate() : 0);
     for (let day = daysBack; day >= 0; day -= 1) {
-      // the kitchens ran a little over the target in the last five days: the story Finance's dashboard tells
-      const drift = day === 0 ? 1.03 : (day <= 5 ? 1.07 : 0.955);
+      // the kitchens ran a little over the target in the last days of the month Finance opens on: the story it tells
+      const drift = day === 0 ? 1.03 : (day <= runningOver ? 1.07 : 0.955);
       outlets.forEach(function (outlet, outletIndex) {
         const base = outlet.id === "OUT01" ? 120 : 90 + ((outletIndex * 17) % 60);
         const crowd = base * (0.96 + random() * 0.08);
@@ -433,7 +436,7 @@ window.App = window.App || {};
       { id: "LINE-1", outletId: "OUT01", date: dateKeyDaysAgo(3), label: "Extra meals", amount: 84, reason: "Visitors for lunch, 21 people", by: users.finance.name, at: atDaysAgo(2, 10, 15) },
       { id: "LINE-2", outletId: "OUT05", date: dateKeyDaysAgo(6), label: "Cancelled meals", amount: -60, reason: "Evening event called off", by: users.finance.name, at: atDaysAgo(5, 11, 40) },
     ];
-    const lastMonth = App.dateKey(firstDay).slice(0, 7);
+    const closedMonth = App.dateKey(firstDay).slice(0, 7);
 
     // Stock movements for Outlet 01 (its item history)
     const stockMovements = [
@@ -475,7 +478,7 @@ window.App = window.App || {};
       priceHistory: priceHistory,
       mealPrices: mealPrices,
       dailyAmounts: dailyAmounts,
-      lockedMonths: [{ month: lastMonth, by: users.hqApprover.name, at: atDaysAgo(Math.max(0, now.getDate() - 2), 9, 0) }],
+      lockedMonths: [{ month: closedMonth, by: users.hqApprover.name, at: atDaysAgo(Math.max(0, now.getDate() - 2), 9, 0) }],
       stockMovements: stockMovements,
       sendLog: sendLog,
       readNotices: [],
