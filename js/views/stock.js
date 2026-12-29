@@ -1,5 +1,5 @@
-// Sajian Nusantara - main stock (R1), the daily stock-out log (R2) and stock counts. Confirmed deliveries add stock,
-// the daily log takes it away, and a count with a reason (spoilage, damage, count difference) keeps the balance true.
+// Sajian Nusantara - main stock (R1) and stock counts. Confirmed deliveries add stock, the Chef's daily usage (R2)
+// takes it away, and a count with a reason (spoilage, damage, count difference) keeps the balance true.
 
 window.App = window.App || {};
 App.views = App.views || {};
@@ -29,39 +29,6 @@ App.views = App.views || {};
       })) : h("p", { class: "muted" }, "No movements recorded in this demo yet.")));
   }
 
-  function openStockOutLog() {
-    const store = App.store;
-    const session = store.session();
-    const inputs = {};
-    const list = h("div", { class: "stack" }, ["dry", "wet"].map(function (category) {
-      return h("div", null,
-        h("h3", { style: "margin-bottom: 8px;" }, store.supplierFor(category).label),
-        ui.dataTable([
-          { label: "Item", render: function (item) { return h("strong", null, item.name); } },
-          { label: "Balance", num: true, render: function (item) { return format.qty(store.balance(session.outletId, item.id), item.unit); } },
-          { label: "Used today", num: true, render: function (item) {
-            const previous = store.todaysUse(session.outletId, item.id);
-            inputs[item.id] = h("input", { class: "input input-qty", type: "number", min: "0", step: "1", inputmode: "numeric", value: previous ? String(previous) : "", "aria-label": "Used today " + item.name });
-            return inputs[item.id];
-          } },
-        ], store.itemsOf(category)));
-    }));
-    ui.openModal("Today's stock-out - " + format.date(Date.now()), h("div", { class: "stack" },
-      h("p", { class: "muted" }, "Key in what the kitchen used today. The balance goes down by these amounts."),
-      list), [
-      h("button", { class: "btn btn-outline", type: "button", onClick: ui.closeModal }, "Cancel"),
-      h("button", { class: "btn", type: "button", onClick: function () {
-        const entries = Object.keys(inputs).map(function (itemId) {
-          return { itemId: itemId, qty: Math.max(0, Math.round(Number(inputs[itemId].value) || 0)) };
-        });
-        store.logStockOut(entries);
-        ui.closeModal();
-        ui.toast("Today's stock-out is saved. HQ can see it now.", "checkCircle");
-        App.router.render();
-      } }, ui.icon("checkCircle"), "Save stock-out"),
-    ]);
-  }
-
   function openStockCount() {
     const store = App.store;
     const session = store.session();
@@ -69,7 +36,7 @@ App.views = App.views || {};
       return h("option", { value: item.id }, item.name + " (" + item.unit + ")");
     }));
     const balanceText = h("span", { class: "field-hint" });
-    const countInput = h("input", { class: "input", id: "count-qty", type: "number", min: "0", step: "1", inputmode: "numeric" });
+    const countInput = h("input", { class: "input", id: "count-qty", type: "number", min: "0", step: "any", inputmode: "decimal" });
     const reasonSelect = h("select", { class: "select", id: "count-reason" }, adjustmentReasons.map(function (reason) { return h("option", { value: reason }, reason); }));
     const noteInput = h("input", { class: "input", id: "count-note", type: "text", placeholder: "For example: one bag got wet" });
     const errorText = h("p", { class: "text-red", hidden: true }, "Key in the quantity you counted.");
@@ -94,7 +61,7 @@ App.views = App.views || {};
           return;
         }
         const note = noteInput.value.trim();
-        const difference = store.adjustStock(itemSelect.value, Math.round(Number(countInput.value)), reasonSelect.value + (note ? " - " + note : ""));
+        const difference = store.adjustStock(itemSelect.value, App.finance.round2(Number(countInput.value)), reasonSelect.value + (note ? " - " + note : ""));
         ui.closeModal();
         ui.toast(difference === 0 ? "The count matches the system." : "Balance corrected by " + (difference > 0 ? "+" : "") + difference + ".", "checkCircle");
         App.router.render();
@@ -125,21 +92,20 @@ App.views = App.views || {};
   function outletStock(session, outletId, readOnly) {
     const store = App.store;
     const logged = store.loggedToday(outletId);
-    const isKeeper = session.role === "storeKeeper" && !readOnly;
+    const isChef = session.role === "chef";
     let banner;
-    if (!logged && isKeeper) {
-      banner = ui.actionBanner("Today's stock-out is not logged yet. HQ sees outlets that have not logged.", "Log today's stock-out", null, { onClick: openStockOutLog });
+    if (!logged && isChef) {
+      banner = ui.actionBanner("Today's usage is not logged yet, so these balances are from before today's cooking.", "Log usage", "#/usage");
     } else if (!logged) {
-      banner = ui.actionBanner(store.outletLabel(outletId) + " has not logged today's stock-out yet.", null, null);
+      banner = ui.actionBanner("The Chef of " + store.outletLabel(outletId) + " has not logged today's usage yet.", null, null);
     } else {
-      banner = ui.actionBanner("Today's stock-out is logged. Balances are up to date.", null, null, { calm: true });
+      banner = ui.actionBanner("Today's usage is logged. Balances are up to date.", null, null, { calm: true });
     }
     return h("div", { class: "stack" },
       h("h1", { class: "page-title" }, "Stock - " + store.outletLabel(outletId)),
       banner,
       ui.card("Main stock", outletStockTable(outletId),
-        readOnly ? null : h("div", { class: "button-row" },
-          isKeeper && logged ? h("button", { class: "btn btn-outline btn-small", type: "button", onClick: openStockOutLog }, ui.icon("edit"), "Edit today's stock-out") : null,
+        readOnly || isChef ? null : h("div", { class: "button-row" },
           h("button", { class: "btn btn-outline btn-small", type: "button", onClick: openStockCount }, ui.icon("clipboard"), "Stock count"))));
   }
 
@@ -152,9 +118,9 @@ App.views = App.views || {};
     return h("div", { class: "stack" },
       h("h1", { class: "page-title" }, "Stock - all 16 outlets"),
       missing.length
-        ? ui.actionBanner(format.count(missing.length, "outlet has", "outlets have") + " not logged today's stock-out: " + missing.map(function (outlet) { return outlet.name; }).join(", ") + ".", null, null)
-        : ui.actionBanner("Every outlet has logged today's stock-out.", null, null, { calm: true }),
-      ui.card("Daily stock-out today", h("div", { class: "chip-grid" }, store.state.outlets.map(function (outlet) {
+        ? ui.actionBanner(format.count(missing.length, "outlet has", "outlets have") + " not logged today's usage: " + missing.map(function (outlet) { return outlet.name; }).join(", ") + ".", null, null)
+        : ui.actionBanner("Every outlet has logged today's usage.", null, null, { calm: true }),
+      ui.card("Usage logged today", h("div", { class: "chip-grid" }, store.state.outlets.map(function (outlet) {
         const ok = store.loggedToday(outlet.id);
         return h("div", { class: "chip " + (ok ? "is-ok" : "is-missing") }, ui.icon(ok ? "checkCircle" : "alert"), outlet.name + " - " + (ok ? "logged" : "missing"));
       }))),

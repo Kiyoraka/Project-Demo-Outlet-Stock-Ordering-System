@@ -26,9 +26,6 @@ App.views = App.views || {};
       store.ordersWithStatus(["sent"], session.outletId).forEach(function (order) {
         list.push(notice("deliver-" + order.id, "Delivery to confirm: " + order.id, "From " + store.supplier(order.supplierId).name + ". Key in what arrived.", "#/receiving/" + order.id, "inbox"));
       });
-      if (!store.loggedToday(session.outletId)) {
-        list.push(notice("log-" + today + "-" + session.outletId, "Today's stock-out is not logged", "HQ can see outlets that have not logged yet.", "#/stock", "book", true));
-      }
       store.ordersWithStatus(["draft"], session.outletId).filter(function (order) { return order.returnReason; }).forEach(function (order) {
         list.push(notice("returned-" + order.id + "-" + order.history.length, "Order " + order.id + " was returned", "\"" + order.returnReason + "\"", "#/orders/" + order.id, "undo", true));
       });
@@ -41,8 +38,31 @@ App.views = App.views || {};
         list.push(notice("review-" + order.id + "-" + order.history.length, "Order " + order.id + " waiting for your check", "From your Store Keeper · " + format.money(store.orderTotal(order)), "#/orders/" + order.id, "clipboard"));
       });
       if (!store.loggedToday(session.outletId)) {
-        list.push(notice("log-" + today + "-" + session.outletId, "Today's stock-out is not logged", "Remind your Store Keeper.", "#/stock", "book", true));
+        list.push(notice("log-" + today + "-" + session.outletId, "Today's usage is not logged", "Remind your Chef.", "#/stock", "book", true));
       }
+      if (!store.peopleRecord(session.outletId, today)) {
+        list.push(notice("people-" + today + "-" + session.outletId, "Today's people are not keyed in", "The Chef cooks for them, and sales are worked out from them.", "#/people", "user", true));
+      }
+    }
+    if (session.role === "chef") {
+      if (!store.loggedToday(session.outletId)) {
+        list.push(notice("log-" + today + "-" + session.outletId, "Today's usage is not logged", "HQ can see outlets that have not logged yet.", "#/usage", "book", true));
+      }
+      store.runningLow(session.outletId).forEach(function (row) {
+        list.push(notice("low-" + today + "-" + row.item.id, row.item.name + " is running low", format.qty(row.balance, row.item.unit) + " left. Tell your Store Keeper.", "#/stock", "alert"));
+      });
+    }
+    if (session.role === "finance") {
+      const target = store.state.settings.targets.costPercent;
+      const report = App.finance.month(App.finance.openingMonth(), "");
+      const streak = App.finance.overStreak(report.days, target);
+      if (streak >= 2) {
+        list.push(notice("over-" + today, "Cost over " + target + "% for " + streak + " days in a row", "All outlets together. Open the daily P&L to see which days.", "#/daily-pl", "alert", true));
+      }
+      report.total.missing.filter(function (row) { return row.date < today; }).forEach(function (row) {
+        list.push(notice("hole-" + row.outletId + row.date, store.outletLabel(row.outletId) + " is missing a day", format.date(row.date + "T12:00:00") + " is left out of the P&L until HQ completes it.", "#/daily-pl", "book", true));
+      });
+      return list;
     }
     if (store.isHq()) {
       store.queueFor(session).forEach(function (order) {
@@ -54,7 +74,7 @@ App.views = App.views || {};
       });
       const missing = store.missingLogOutlets();
       if (missing.length) {
-        list.push(notice("missing-" + today + "-" + missing.length, format.count(missing.length, "outlet") + " without today's stock-out", missing.map(function (outlet) { return outlet.name; }).join(", "), "#/stock", "book", true));
+        list.push(notice("missing-" + today + "-" + missing.length, format.count(missing.length, "outlet") + " without today's usage", missing.map(function (outlet) { return outlet.name; }).join(", "), "#/stock", "book", true));
       }
       if (session.role === "hqApprover") {
         const toSend = store.ordersWithStatus(["approved"]);
