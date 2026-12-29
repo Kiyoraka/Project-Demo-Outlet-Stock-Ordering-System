@@ -6,13 +6,15 @@ window.App = window.App || {};
 (function (App) {
   "use strict";
 
-  const STORAGE_KEY = "sajianNusantara.demo.v1";
+  const STORAGE_KEY = "sajianNusantara.demo.v2";
 
   App.roles = {
     storeKeeper: { title: "Store Keeper", scope: "outlet" },
     outletManager: { title: "Outlet Manager", scope: "outlet" },
+    chef: { title: "Chef", scope: "outlet" },
     hqStaff: { title: "HQ Staff", scope: "hq" },
     hqApprover: { title: "HQ Approver", scope: "hq" },
+    finance: { title: "Finance", scope: "hq" },
   };
 
   App.statuses = {
@@ -30,6 +32,12 @@ window.App = window.App || {};
   App.dateKey = function dateKey(date) {
     const value = date ? new Date(date) : new Date();
     return value.getFullYear() + "-" + String(value.getMonth() + 1).padStart(2, "0") + "-" + String(value.getDate()).padStart(2, "0");
+  };
+
+  App.shiftDay = function shiftDay(dateKey, days) {
+    const date = new Date(dateKey + "T12:00:00");
+    date.setDate(date.getDate() + days);
+    return App.dateKey(date);
   };
 
   function readStorage() {
@@ -56,7 +64,7 @@ window.App = window.App || {};
 
     load: function load() {
       const saved = readStorage();
-      if (saved && saved.version === 1 && saved.users && saved.users.storeKeeper && saved.users.storeKeeper.username) {
+      if (saved && saved.version === 2 && saved.users && saved.users.storeKeeper && saved.users.storeKeeper.username) {
         this.state = saved;
       } else {
         this.state = App.createSeed();
@@ -247,7 +255,7 @@ window.App = window.App || {};
       if (session.role === "hqApprover") {
         return this.ordersWithStatus(["waitingApprover"]);
       }
-      return this.ordersWithStatus(["draft"], session.outletId);
+      return session.role === "storeKeeper" ? this.ordersWithStatus(["draft"], session.outletId) : [];
     },
 
     // ---------- Daily log ----------
@@ -262,9 +270,40 @@ window.App = window.App || {};
       return this.state.outlets.filter(function (outlet) { return !self.loggedToday(outlet.id); });
     },
 
+    usageLog: function usageLog(outletId, dateKey) {
+      return this.state.dailyLogs.find(function (entry) { return entry.outletId === outletId && entry.date === dateKey; }) || null;
+    },
+
+    // The outlet's latest log before a day: "copy yesterday", or the last day the kitchen did log
+    lastLogBefore: function lastLogBefore(outletId, dateKey) {
+      return this.state.dailyLogs.reduce(function (best, log) {
+        return log.outletId === outletId && log.date < dateKey && (!best || log.date > best.date) ? log : best;
+      }, null);
+    },
+
+    // The outlet's logs of the seven days before a day
+    recentLogs: function recentLogs(outletId, dateKey) {
+      const from = App.shiftDay(dateKey, -7);
+      return this.state.dailyLogs.filter(function (log) { return log.outletId === outletId && log.date >= from && log.date < dateKey; });
+    },
+
+    // Items with less than two days left at the last week's pace, the shortest first
+    runningLow: function runningLow(outletId) {
+      const self = this;
+      const logs = this.recentLogs(outletId, App.dateKey());
+      return this.state.items.map(function (item) {
+        const used = logs.reduce(function (sum, log) {
+          const entry = log.entries.find(function (row) { return row.itemId === item.id; });
+          return sum + (entry ? entry.qty : 0);
+        }, 0);
+        const perDay = logs.length ? used / logs.length : 0;
+        const balance = self.balance(outletId, item.id);
+        return { item: item, balance: balance, perDay: perDay, daysLeft: perDay > 0 ? balance / perDay : Infinity };
+      }).filter(function (row) { return row.daysLeft < 2; }).sort(function (a, b) { return a.daysLeft - b.daysLeft; });
+    },
+
     todaysUse: function todaysUse(outletId, itemId) {
-      const today = App.dateKey();
-      const log = this.state.dailyLogs.find(function (entry) { return entry.outletId === outletId && entry.date === today; });
+      const log = this.usageLog(outletId, App.dateKey());
       if (!log) {
         return null;
       }
@@ -463,8 +502,13 @@ window.App = window.App || {};
 
   // ---------- Receiving and stock ----------
 
+  // Quantities keep two decimals (3.5 kg), without the tails that adding decimals leaves behind
+  function tidy(value) {
+    return Math.round(value * 100) / 100;
+  }
+
   function addMovement(state, session, outletId, itemId, qty, type, note) {
-    state.stock[outletId][itemId] = Math.max(0, (state.stock[outletId][itemId] || 0) + qty);
+    state.stock[outletId][itemId] = Math.max(0, tidy((state.stock[outletId][itemId] || 0) + qty));
     state.stockMovements.unshift({
       id: "MOV-" + Date.now() + "-" + itemId,
       outletId: outletId,
@@ -498,22 +542,222 @@ window.App = window.App || {};
     return order;
   };
 
-  // entries: [{ itemId, qty }] - today's stock-out for the session's outlet (R2); a second log today replaces the first
-  store.logStockOut = function logStockOut(entries) {
+  // ---------- Usage, people and sales: the days behind the P&L ----------
+
+  store.lockOf = function lockOf(monthKey) {
+    return this.state.lockedMonths.find(function (row) { return row.month === monthKey; }) || null;
+  };
+
+  // Why this session may not change that day, or null when it may. The people on the ground key in today; HQ corrects
+  // any earlier day of an open month, always with a reason. Nobody changes a locked month.
+  store.dayRefusal = function dayRefusal(outletId, dateKey, ownRole) {
+    const session = this.state.session;
+    const today = App.dateKey();
+    if (!session) {
+      return "Sign in first.";
+    }
+    if (dateKey > today) {
+      return "That day has not happened yet.";
+    }
+    if (this.lockOf(dateKey.slice(0, 7))) {
+      return "This month is locked. Its figures can no longer change.";
+    }
+    if (session.role === "hqStaff" || session.role === "hqApprover") {
+      return null;
+    }
+    if (session.role !== ownRole || session.outletId !== outletId) {
+      return "This is for another role.";
+    }
+    return dateKey === today ? null : "Only HQ can correct an earlier day.";
+  };
+
+  function changeOf(session, reason, changes) {
+    return { at: new Date().toISOString(), by: session.name, role: session.role, reason: reason || "", changes: changes };
+  }
+
+  // entries: [{ itemId, qty }] - all the kitchen used that day. Saving again replaces the day, and stock moves only by
+  // the difference, so nothing is ever taken twice. Returns { ok, error, itemId }.
+  store.saveUsage = function saveUsage(outletId, dateKey, entries, reason) {
     const session = this.state.session;
     const state = this.state;
-    const today = App.dateKey();
-    const outletId = session.outletId;
-    const previous = state.dailyLogs.find(function (log) { return log.outletId === outletId && log.date === today; });
-    if (previous) {
-      previous.entries.forEach(function (entry) { state.stock[outletId][entry.itemId] += entry.qty; });
-      state.dailyLogs = state.dailyLogs.filter(function (log) { return log !== previous; });
+    const refusal = this.dayRefusal(outletId, dateKey, "chef");
+    if (refusal) {
+      return { ok: false, error: refusal };
     }
-    const kept = entries.filter(function (entry) { return entry.qty > 0; });
-    kept.forEach(function (entry) {
-      addMovement(state, session, outletId, entry.itemId, -entry.qty, "used", "Daily stock-out");
+    const byHq = session.role !== "chef";
+    if (byHq && !String(reason || "").trim()) {
+      return { ok: false, error: "Give the reason for the correction." };
+    }
+    const previous = this.usageLog(outletId, dateKey);
+    const before = {};
+    (previous ? previous.entries : []).forEach(function (entry) { before[entry.itemId] = entry.qty; });
+    const after = {};
+    entries.forEach(function (entry) {
+      const qty = tidy(Number(entry.qty) || 0);
+      if (qty > 0) {
+        after[entry.itemId] = qty;
+      }
     });
-    state.dailyLogs.push({ id: "LOG-" + outletId + "-" + Date.now(), outletId: outletId, date: today, at: new Date().toISOString(), by: session.name, entries: kept });
+    if (!Object.keys(after).length) {
+      return { ok: false, error: "Key in at least one item." };
+    }
+    const changes = [];
+    state.items.forEach(function (item) {
+      const from = before[item.id] || 0;
+      const to = after[item.id] || 0;
+      if (from !== to) {
+        changes.push({ itemId: item.id, from: from, to: to });
+      }
+    });
+    const tooMuch = changes.find(function (change) { return change.to - change.from > (state.stock[outletId][change.itemId] || 0); });
+    if (tooMuch) {
+      const item = this.item(tooMuch.itemId);
+      return { ok: false, itemId: item.id, error: "Only " + tidy((state.stock[outletId][item.id] || 0) + tooMuch.from) + " " + item.unit + " of " + item.name + " left in stock." };
+    }
+    const note = byHq ? "Usage of " + dateKey + " corrected: " + reason.trim() : (previous ? "Daily usage, updated" : "Daily usage");
+    changes.forEach(function (change) {
+      addMovement(state, session, outletId, change.itemId, tidy(change.from - change.to), "used", note);
+    });
+    const kept = Object.keys(after).map(function (itemId) { return { itemId: itemId, qty: after[itemId] }; });
+    if (previous) {
+      previous.entries = kept;
+      if (changes.length) {
+        previous.changes.push(changeOf(session, reason, changes));
+      }
+    } else {
+      state.dailyLogs.push({
+        id: "LOG-" + outletId + "-" + Date.now(), outletId: outletId, date: dateKey, at: new Date().toISOString(), by: session.name, entries: kept,
+        changes: byHq ? [changeOf(session, reason, changes)] : [],
+      });
+    }
+    this.save();
+    return { ok: true, changed: changes.length };
+  };
+
+  store.peopleRecord = function peopleRecord(outletId, dateKey) {
+    return this.state.dayRecords.find(function (row) { return row.outletId === outletId && row.date === dateKey; }) || null;
+  };
+
+  // people: { breakfast, morningTea, lunch, afternoonTea, dinner }
+  store.savePeople = function savePeople(outletId, dateKey, people, reason) {
+    const session = this.state.session;
+    const refusal = this.dayRefusal(outletId, dateKey, "outletManager");
+    if (refusal) {
+      return { ok: false, error: refusal };
+    }
+    const byHq = session.role !== "outletManager";
+    if (byHq && !String(reason || "").trim()) {
+      return { ok: false, error: "Give the reason for the correction." };
+    }
+    const keys = Object.keys(people);
+    if (!keys.some(function (key) { return people[key] > 0; })) {
+      return { ok: false, error: "Key in the people for at least one meal." };
+    }
+    const record = this.peopleRecord(outletId, dateKey);
+    if (record) {
+      const changes = keys.filter(function (key) { return record.people[key] !== people[key]; }).map(function (key) {
+        return { meal: key, from: record.people[key] || 0, to: people[key] };
+      });
+      record.people = people;
+      record.by = session.name;
+      if (changes.length) {
+        record.changes.push(changeOf(session, reason, changes));
+      }
+    } else {
+      this.state.dayRecords.push({ outletId: outletId, date: dateKey, people: people, by: session.name, changes: byHq ? [changeOf(session, reason, [])] : [] });
+    }
+    this.save();
+    return { ok: true };
+  };
+
+  // Finance's own plus and minus lines on a day's sales
+  store.salesLineRefusal = function salesLineRefusal(dateKey) {
+    const session = this.state.session;
+    if (!session || session.role !== "finance") {
+      return "Only Finance keys in sales lines.";
+    }
+    if (dateKey > App.dateKey()) {
+      return "That day has not happened yet.";
+    }
+    return this.lockOf(dateKey.slice(0, 7)) ? "This month is locked. Its figures can no longer change." : null;
+  };
+
+  store.addSalesLine = function addSalesLine(line) {
+    const refusal = line.date ? this.salesLineRefusal(line.date) : "Pick the day.";
+    if (refusal) {
+      return { ok: false, error: refusal };
+    }
+    if (!line.label.trim() || !line.reason.trim() || !(Math.abs(line.amount) >= 0.01)) {
+      return { ok: false, error: "Fill in the name, the amount and the reason." };
+    }
+    this.state.salesLines.push({
+      id: "LINE-" + Date.now(), outletId: line.outletId, date: line.date, label: line.label.trim(), amount: tidy(line.amount),
+      reason: line.reason.trim(), by: this.state.session.name, at: new Date().toISOString(),
+    });
+    this.save();
+    return { ok: true };
+  };
+
+  store.removeSalesLine = function removeSalesLine(id) {
+    const line = this.state.salesLines.find(function (row) { return row.id === id; });
+    const refusal = line ? this.salesLineRefusal(line.date) : "That line is already gone.";
+    if (refusal) {
+      return { ok: false, error: refusal };
+    }
+    this.state.salesLines = this.state.salesLines.filter(function (row) { return row !== line; });
+    this.save();
+    return { ok: true };
+  };
+
+  store.lockMonth = function lockMonth(monthKey) {
+    const session = this.state.session;
+    if (!session || session.role !== "hqApprover" || this.lockOf(monthKey)) {
+      return false;
+    }
+    this.state.lockedMonths.push({ month: monthKey, by: session.name, at: new Date().toISOString() });
+    this.save();
+    return true;
+  };
+
+  // ---------- Prices with a date ----------
+
+  // A new price counts from today; when this month is already locked, from the first day of the next one.
+  store.priceStart = function priceStart() {
+    const today = App.dateKey();
+    if (!this.lockOf(today.slice(0, 7))) {
+      return today;
+    }
+    const parts = today.split("-").map(Number);
+    return App.dateKey(new Date(parts[0], parts[1], 1, 12));
+  };
+
+  function setFrom(rows, from, values) {
+    const same = rows.find(function (row) { return row.from === from; });
+    if (same) {
+      Object.assign(same, values);
+    } else {
+      rows.push(Object.assign({ from: from }, values));
+      rows.sort(function (a, b) { return a.from.localeCompare(b.from); });
+    }
+  }
+
+  store.setItemPrice = function setItemPrice(itemId, price) {
+    const item = this.item(itemId);
+    item.price = tidy(price);
+    setFrom(this.state.priceHistory[itemId], this.priceStart(), { price: item.price });
+    this.save();
+  };
+
+  store.setMealPrice = function setMealPrice(mealKey, price) {
+    const rows = this.state.mealPrices;
+    const prices = Object.assign({}, rows[rows.length - 1].prices);
+    prices[mealKey] = tidy(price);
+    setFrom(rows, this.priceStart(), { prices: prices });
+    this.save();
+  };
+
+  store.setDailyAmount = function setDailyAmount(groupKey, amount) {
+    setFrom(this.state.dailyAmounts[groupKey], this.priceStart(), { amount: tidy(amount) });
     this.save();
   };
 
