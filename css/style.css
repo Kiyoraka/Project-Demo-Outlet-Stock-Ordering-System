@@ -1844,6 +1844,7 @@ img, svg {
 }
 
 .pl-scroll {
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -1867,33 +1868,12 @@ img, svg {
   background: var(--saffron-soft);
 }
 
-.pl-table thead button {
-  min-width: 30px;
-  min-height: 34px;
-  border: 0;
-  background: transparent;
-  color: var(--teal);
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.pl-table thead .is-partly button {
-  color: var(--red);
-}
-
 .pl-table th:first-child {
-  position: sticky;
-  left: 0;
-  z-index: 2;
-  background: var(--surface);
   font-weight: 400;
   text-align: left;
-  box-shadow: 1px 0 0 var(--line-strong);
 }
 
 .pl-table thead th:first-child {
-  background: var(--saffron-soft);
   font-weight: 700;
 }
 
@@ -1913,6 +1893,281 @@ img, svg {
   padding-left: 22px;
 }
 
+.print-only {
+  display: none;
+}
+
+.slim-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--teal-soft);
+  font-size: 16px;
+}
+
+.slim-note svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--teal);
+}
+
+.slim-note.is-warn {
+  background: var(--saffron-soft);
+}
+
+.slim-note.is-warn svg {
+  color: var(--saffron-dark);
+}
+
+.pl-foot {
+  margin: 12px 0 16px;
+}
+
+.pl-view {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-view.is-month {
+  font-size: 15px;
+}
+
+.pl-view th, .pl-view td {
+  padding: 11px 9px;
+  background: var(--surface);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pl-view.is-month th, .pl-view.is-month td {
+  padding: 9px 10px;
+}
+
+.pl-view .is-weekend {
+  background: #FAF8F2;
+}
+
+.pl-view th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  text-align: left;
+  font-weight: 400;
+  box-shadow: 1px 0 0 var(--line);
+}
+
+.pl-view .is-total {
+  border-left: 1px solid var(--line-strong);
+  font-weight: 700;
+}
+
+.pl-view thead th {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--teal);
+  font-weight: 700;
+  vertical-align: bottom;
+}
+
+.pl-view thead button {
+  display: block;
+  width: calc(100% + 16px);
+  min-height: 48px;
+  margin: 0 -8px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: right;
+  cursor: pointer;
+}
+
+.pl-view thead button:hover {
+  background: var(--teal-soft);
+}
+
+.pl-view button:focus-visible {
+  outline: 3px solid var(--saffron);
+  outline-offset: -2px;
+}
+
+.pl-view thead th.is-total {
+  padding-bottom: 9px;
+}
+
+.pl-weekday, .pl-date {
+  display: block;
+  line-height: 1.25;
+}
+
+.pl-weekday {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.pl-date {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.pl-view .is-today .pl-weekday {
+  color: var(--teal);
+  font-weight: 700;
+}
+
+.pl-view .is-partly .pl-date {
+  color: var(--saffron-dark);
+}
+
+.pl-view .is-percent th, .pl-view .is-percent td {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.pl-view .is-percent th:first-child {
+  font-weight: 800;
+}
+
+.pl-sub {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.pl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.pl-pill [aria-hidden] {
+  font-size: 10px;
+}
+
+.pl-pill.is-over {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.pl-pill.is-under {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.pl-view .is-block th, .pl-view .is-block td {
+  border-top: 1px solid var(--line);
+  font-weight: 800;
+}
+
+.pl-view .is-sales th, .pl-view .is-sales td {
+  background: #EAF4F2;
+}
+
+.pl-view .is-cost-total th, .pl-view .is-cost-total td {
+  background: #FCF3E3;
+}
+
+.pl-view .is-profit th, .pl-view .is-profit td {
+  background: #EAF4F2;
+}
+
+.pl-view .is-group th, .pl-view .is-group td {
+  font-weight: 700;
+}
+
+.pl-view .is-line th:first-child {
+  padding-left: 38px;
+}
+
+.pl-view .is-line td:not(.is-total) {
+  color: var(--muted);
+}
+
+.pl-view .is-line td.is-total {
+  font-weight: 600;
+}
+
+.pl-view tbody tr:hover th, .pl-view tbody tr:hover td {
+  background: #F1EFE6;
+}
+
+.pl-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  margin: -6px 0 -6px -4px;
+  padding: 2px 8px 2px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-weight: inherit;
+  cursor: pointer;
+}
+
+.pl-caret {
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--teal);
+  border-bottom: 2px solid var(--teal);
+  transform: rotate(-45deg);
+}
+
+.pl-fold[aria-expanded="true"] .pl-caret {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.pl-none {
+  color: #9AA3AF;
+  font-weight: 400;
+}
+
+@media (min-width: 1440px) {
+  .pl-view:not(.is-month) th, .pl-view:not(.is-month) td {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@media (min-width: 720px) {
+  .pl-view .is-total {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+  }
+}
+
+@media (max-width: 719px) {
+  .pl-view, .pl-view.is-month {
+    font-size: 15px;
+  }
+
+  .pl-view th, .pl-view td {
+    padding: 10px 9px;
+  }
+
+  .pl-view .is-line th:first-child {
+    padding-left: 26px;
+  }
+
+  .pl-view th:first-child {
+    max-width: 136px;
+    white-space: normal;
+  }
+}
+
 @media (min-width: 720px) {
   .usage-bar .button-row {
     justify-content: flex-end;
@@ -1922,21 +2177,6 @@ img, svg {
     flex: none;
     padding-left: 20px;
     padding-right: 20px;
-  }
-
-  .pl-table td.is-total, .pl-table thead th.is-total {
-    position: sticky;
-    right: 0;
-    z-index: 1;
-    background: var(--surface);
-  }
-
-  .pl-table thead th.is-total {
-    background: var(--saffron-soft);
-  }
-
-  .pl-table tbody .is-strong td.is-total {
-    background: #FBF9F3;
   }
 }
 
@@ -2003,9 +2243,12 @@ img, svg {
     border: 0;
   }
 
-  .pl-page .pl-scroll {
-    overflow: visible;
-    border: 0;
+  .print-only {
+    display: block;
+  }
+
+  .pl-title .print-only {
+    display: inline;
   }
 
   .pl-page .pl-title {
@@ -2028,17 +2271,5 @@ img, svg {
 
   .pl-page .pl-table .is-cost th:first-child {
     padding-left: 5pt;
-  }
-
-  .pl-page .pl-table th:first-child, .pl-page .pl-table .is-total {
-    position: static;
-  }
-
-  .pl-page .pl-table thead button {
-    min-width: 0;
-    min-height: 0;
-    padding: 0;
-    font-size: 5.6pt;
-    text-decoration: none;
   }
 }
