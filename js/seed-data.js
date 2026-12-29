@@ -17,26 +17,33 @@ window.App = window.App || {};
     { id: "SUP-DRY", name: "Kering Jaya Supplies", category: "dry", label: "Dry goods", email: "orders@keringjaya.example" },
   ];
 
-  // base = a typical balance at an outlet; use = a typical daily use
+  // base = a typical balance at an outlet; use = a typical daily use (sizes the past orders).
+  // costGroup = its line in the P&L; per100 = what the kitchen uses for 100 people on a day it uses it; often = how many days out of 1.
   const items = [
-    { id: "rice", name: "Rice", unit: "kg", category: "dry", price: 4.2, hot: true, base: 60, use: 18 },
-    { id: "sugar", name: "Sugar", unit: "packet", category: "dry", price: 3.2, hot: true, base: 25, use: 6 },
-    { id: "cooking-oil", name: "Cooking oil", unit: "bottle", category: "dry", price: 32, hot: true, base: 8, use: 2 },
-    { id: "flour", name: "Wheat flour", unit: "packet", category: "dry", price: 2.8, hot: false, base: 20, use: 4 },
-    { id: "salt", name: "Salt", unit: "packet", category: "dry", price: 1.2, hot: false, base: 10, use: 1 },
-    { id: "soy-sauce", name: "Soy sauce", unit: "bottle", category: "dry", price: 6.5, hot: false, base: 8, use: 1 },
-    { id: "sardines", name: "Canned sardines", unit: "can", category: "dry", price: 5.9, hot: false, base: 24, use: 4 },
-    { id: "dried-chillies", name: "Dried chillies", unit: "kg", category: "dry", price: 18, hot: false, base: 4, use: 1 },
-    { id: "coconut-milk", name: "Coconut milk", unit: "packet", category: "dry", price: 2.5, hot: false, base: 20, use: 5 },
-    { id: "chicken", name: "Chicken", unit: "kg", category: "wet", price: 9.8, hot: true, base: 25, use: 10 },
-    { id: "beef", name: "Beef", unit: "kg", category: "wet", price: 38, hot: false, base: 8, use: 2 },
-    { id: "fish", name: "Fish (kembung)", unit: "kg", category: "wet", price: 16, hot: false, base: 10, use: 3 },
-    { id: "eggs", name: "Eggs", unit: "tray", category: "wet", price: 13.5, hot: true, base: 6, use: 2 },
-    { id: "onion", name: "Onion", unit: "kg", category: "wet", price: 3, hot: false, base: 12, use: 4 },
-    { id: "garlic", name: "Garlic", unit: "kg", category: "wet", price: 9, hot: false, base: 4, use: 1 },
-    { id: "tomato", name: "Tomato", unit: "kg", category: "wet", price: 4.5, hot: false, base: 6, use: 2 },
-    { id: "cabbage", name: "Cabbage", unit: "kg", category: "wet", price: 3.2, hot: false, base: 8, use: 3 },
-    { id: "chillies", name: "Fresh chillies", unit: "kg", category: "wet", price: 12, hot: false, base: 3, use: 1 },
+    { id: "rice", name: "Rice", unit: "kg", category: "dry", price: 4.2, hot: true, base: 60, use: 18, costGroup: "dry", per100: 14, often: 1 },
+    { id: "sugar", name: "Sugar", unit: "packet", category: "dry", price: 3.2, hot: true, base: 25, use: 6, costGroup: "dry", per100: 4, often: 1 },
+    { id: "cooking-oil", name: "Cooking oil", unit: "bottle", category: "dry", price: 32, hot: true, base: 8, use: 2, costGroup: "dry", per100: 1, often: 1 },
+    { id: "flour", name: "Wheat flour", unit: "packet", category: "dry", price: 2.8, hot: false, base: 20, use: 4, costGroup: "dry", per100: 5, often: 0.5 },
+    { id: "salt", name: "Salt", unit: "packet", category: "dry", price: 1.2, hot: false, base: 10, use: 1, costGroup: "dry", per100: 1, often: 0.5 },
+    { id: "soy-sauce", name: "Soy sauce", unit: "bottle", category: "dry", price: 6.5, hot: false, base: 8, use: 1, costGroup: "dry", per100: 1.3, often: 0.6 },
+    { id: "sardines", name: "Canned sardines", unit: "can", category: "dry", price: 5.9, hot: false, base: 24, use: 4, costGroup: "dry", per100: 5, often: 0.3 },
+    { id: "dried-chillies", name: "Dried chillies", unit: "kg", category: "dry", price: 18, hot: false, base: 4, use: 1, costGroup: "dry", per100: 0.7, often: 0.4 },
+    { id: "coconut-milk", name: "Coconut milk", unit: "packet", category: "dry", price: 2.5, hot: false, base: 20, use: 5, costGroup: "dry", per100: 4.3, often: 0.7 },
+    { id: "chicken", name: "Chicken", unit: "kg", category: "wet", price: 9.8, hot: true, base: 25, use: 10, costGroup: "chicken", per100: 11.7, often: 1 },
+    { id: "beef", name: "Beef", unit: "kg", category: "wet", price: 38, hot: false, base: 8, use: 2, costGroup: "meat", per100: 1.8, often: 0.5 },
+    { id: "fish", name: "Fish (kembung)", unit: "kg", category: "wet", price: 16, hot: false, base: 10, use: 3, costGroup: "fish", per100: 5.5, often: 0.8 },
+    { id: "eggs", name: "Eggs", unit: "tray", category: "wet", price: 13.5, hot: true, base: 6, use: 2, costGroup: "dry", per100: 0.9, often: 1 },
+    { id: "onion", name: "Onion", unit: "kg", category: "wet", price: 3, hot: false, base: 12, use: 4, costGroup: "vegetables", per100: 4, often: 1 },
+    { id: "garlic", name: "Garlic", unit: "kg", category: "wet", price: 9, hot: false, base: 4, use: 1, costGroup: "vegetables", per100: 0.8, often: 1 },
+    { id: "tomato", name: "Tomato", unit: "kg", category: "wet", price: 4.5, hot: false, base: 6, use: 2, costGroup: "vegetables", per100: 2.8, often: 0.7 },
+    { id: "cabbage", name: "Cabbage", unit: "kg", category: "wet", price: 3.2, hot: false, base: 8, use: 3, costGroup: "vegetables", per100: 5, often: 0.8 },
+    { id: "chillies", name: "Fresh chillies", unit: "kg", category: "wet", price: 12, hot: false, base: 3, use: 1, costGroup: "vegetables", per100: 1.5, often: 1 },
+    { id: "watermelon", name: "Watermelon", unit: "kg", category: "wet", price: 2.8, hot: false, base: 40, use: 9, costGroup: "fruit", per100: 13, often: 0.6 },
+    { id: "papaya", name: "Papaya", unit: "kg", category: "wet", price: 3.6, hot: false, base: 28, use: 6, costGroup: "fruit", per100: 9, often: 0.55 },
+    { id: "bananas", name: "Bananas", unit: "kg", category: "wet", price: 4.9, hot: false, base: 20, use: 4, costGroup: "fruit", per100: 5.5, often: 0.55 },
+    { id: "kuih", name: "Assorted kuih", unit: "piece", category: "wet", price: 0.5, hot: false, base: 320, use: 120, costGroup: "kuih", per100: 110, often: 1 },
+    { id: "bread", name: "Sliced bread", unit: "loaf", category: "wet", price: 3.3, hot: false, base: 28, use: 8, costGroup: "kuih", per100: 7.5, often: 1 },
+    { id: "ice", name: "Ice", unit: "bag", category: "wet", price: 3.5, hot: false, base: 10, use: 3, costGroup: "fresh", per100: 2.3, often: 1 },
   ];
 
   // HQ's order limits (R13 / R14): the maximum an outlet may hold after the order (balance + order),
@@ -61,12 +68,29 @@ window.App = window.App || {};
     { itemId: "coconut-milk", perHundred: 6 },
   ];
 
+  // The finance side, all made up: what one person's meals sell for, HQ's targets, and the costs HQ sets as a daily amount.
+  // The group targets are RM per person per day and add up to 52% of a full day's meals.
+  const START = "2000-01-01";
+  const mealPrices = [{ from: START, prices: { breakfast: 2, morningTea: 1, lunch: 4, afternoonTea: 1, dinner: 4 } }];
+  const financeTargets = {
+    costPercent: 52,
+    groups: { dry: 1.5, fresh: 0.08, vegetables: 0.6, fruit: 0.55, kuih: 0.8, fish: 0.7, chicken: 1.15, meat: 0.35, gas: 0.2, trays: 0.06, cleaning: 0.1, other: 0.15 },
+  };
+  const dailyAmounts = {
+    gas: [{ from: START, amount: 23 }],
+    trays: [{ from: START, amount: 7 }],
+    cleaning: [{ from: START, amount: 11.5 }],
+    other: [{ from: START, amount: 17 }],
+  };
+
   // Demo accounts. The passwords are shown on the sign-in page on purpose: this is a public demo, nothing is protected.
   const users = {
     storeKeeper: { name: "Aina", title: "Store Keeper", username: "aina", password: "demo1234" },
     outletManager: { name: "Hafiz", title: "Outlet Manager", username: "hafiz", password: "demo1234" },
+    chef: { name: "Zul", title: "Chef", username: "zul", password: "demo1234" },
     hqStaff: { name: "Mei Ling", title: "HQ Staff", username: "meiling", password: "demo1234" },
     hqApprover: { name: "Farah", title: "HQ Approver", username: "farah", password: "demo1234" },
+    finance: { name: "Priya", title: "Finance", username: "priya", password: "demo1234" },
   };
 
   // A small repeatable random generator, so every reset builds the same demo.
@@ -91,7 +115,7 @@ window.App = window.App || {};
   function dateKeyDaysAgo(days) {
     const date = new Date();
     date.setDate(date.getDate() - days);
-    return App.dateKey ? App.dateKey(date) : date.toISOString().slice(0, 10);
+    return App.dateKey(date);
   }
 
   // A plain drawing that stands in for a photo of a signed Delivery Order.
@@ -131,6 +155,9 @@ window.App = window.App || {};
     stock.OUT01["cooking-oil"] = 6;
     stock.OUT01.chicken = 18;
     stock.OUT01.eggs = 5;
+    stock.OUT01.fish = 12;
+    stock.OUT01.cabbage = 9;
+    stock.OUT01.chillies = 4;
 
     const orders = [];
     let orderNumber = 1;
@@ -344,38 +371,80 @@ window.App = window.App || {};
       history: [],
     }));
 
-    // Daily stock-out logs: every outlet, every day for two weeks - except three outlets today.
+    // Chicken went up ten days ago, so the price history has something to show.
+    const priceHistory = {};
+    items.forEach(function (item) {
+      priceHistory[item.id] = [{ from: START, price: item.price }];
+    });
+    priceHistory.chicken = [{ from: START, price: 9.4 }, { from: dateKeyDaysAgo(10), price: 9.8 }];
+
+    // People per meal and the chef's usage: every outlet, every day of this month and the month before. Three outlets
+    // have not logged today and one missed a day, so the "missing" flags have something to flag.
     const dailyLogs = [];
+    const dayRecords = [];
     const missingToday = ["OUT01", "OUT09", "OUT12"];
-    for (let day = 14; day >= 0; day -= 1) {
+    const now = new Date();
+    const firstDay = new Date(now.getFullYear(), now.getMonth() - 1, 1, 12);
+    const daysBack = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12) - firstDay) / 86400000);
+    for (let day = daysBack; day >= 0; day -= 1) {
+      // the kitchens ran a little over the target in the last five days: the story Finance's dashboard tells
+      const drift = day === 0 ? 1.03 : (day <= 5 ? 1.07 : 0.955);
       outlets.forEach(function (outlet, outletIndex) {
-        if (day === 0 && missingToday.indexOf(outlet.id) !== -1) {
+        const base = outlet.id === "OUT01" ? 120 : 90 + ((outletIndex * 17) % 60);
+        const crowd = base * (0.96 + random() * 0.08);
+        const people = {
+          breakfast: Math.round(crowd * 0.98),
+          morningTea: Math.round(crowd * 0.9),
+          lunch: Math.round(crowd),
+          afternoonTea: Math.round(crowd * 0.92),
+          dinner: Math.round(crowd * 0.97),
+        };
+        if (outlet.id === "OUT01" && day === 0) {
+          Object.assign(people, { breakfast: 118, morningTea: 108, lunch: 120, afternoonTea: 110, dinner: 116 });
+        }
+        dayRecords.push({ outletId: outlet.id, date: dateKeyDaysAgo(day), people: people, by: outlet.id === "OUT01" ? users.outletManager.name : "Outlet Manager", changes: [] });
+
+        const habit = 0.95 + ((outletIndex * 7) % 11) / 100;
+        const entries = [];
+        items.forEach(function (item) {
+          const used = random() < item.often;
+          const amount = item.per100 * (crowd / 100) * drift * habit * (0.92 + random() * 0.16);
+          const qty = item.unit === "piece" ? Math.round(amount) : Math.round(amount * 10) / 10;
+          if (used && qty > 0) {
+            entries.push({ itemId: item.id, qty: qty });
+          }
+        });
+        if ((day === 0 && missingToday.indexOf(outlet.id) !== -1) || (day === 2 && outlet.id === "OUT09")) {
           return;
         }
-        const entries = items.map(function (item) {
-          return { itemId: item.id, qty: Math.max(0, Math.round(item.use * (0.6 + random() * 0.8))) };
-        }).filter(function (entry) { return entry.qty > 0; });
         dailyLogs.push({
           id: "LOG-" + outlet.id + "-" + day,
           outletId: outlet.id,
           date: dateKeyDaysAgo(day),
           at: atDaysAgo(day, day === 0 ? 8 : 21, 5 + outletIndex),
-          by: outlet.id === "OUT01" ? users.storeKeeper.name : "Store Keeper",
+          by: outlet.id === "OUT01" ? users.chef.name : "Chef",
           entries: entries,
+          changes: [],
         });
       });
     }
 
+    const salesLines = [
+      { id: "LINE-1", outletId: "OUT01", date: dateKeyDaysAgo(3), label: "Extra meals", amount: 84, reason: "Visitors for lunch, 21 people", by: users.finance.name, at: atDaysAgo(2, 10, 15) },
+      { id: "LINE-2", outletId: "OUT05", date: dateKeyDaysAgo(6), label: "Cancelled meals", amount: -60, reason: "Evening event called off", by: users.finance.name, at: atDaysAgo(5, 11, 40) },
+    ];
+    const lastMonth = App.dateKey(firstDay).slice(0, 7);
+
     // Stock movements for Outlet 01 (its item history)
     const stockMovements = [
       { id: "MOV-1", outletId: "OUT01", itemId: "rice", qty: 70, type: "received", note: "Order ON-0098", at: atDaysAgo(5, 9, 30), by: users.storeKeeper.name },
-      { id: "MOV-2", outletId: "OUT01", itemId: "rice", qty: -18, type: "used", note: "Daily stock-out", at: atDaysAgo(2, 21, 5), by: users.storeKeeper.name },
-      { id: "MOV-3", outletId: "OUT01", itemId: "rice", qty: -20, type: "used", note: "Daily stock-out", at: atDaysAgo(1, 21, 5), by: users.storeKeeper.name },
+      { id: "MOV-2", outletId: "OUT01", itemId: "rice", qty: -18, type: "used", note: "Daily usage", at: atDaysAgo(2, 21, 5), by: users.chef.name },
+      { id: "MOV-3", outletId: "OUT01", itemId: "rice", qty: -20, type: "used", note: "Daily usage", at: atDaysAgo(1, 21, 5), by: users.chef.name },
       { id: "MOV-4", outletId: "OUT01", itemId: "rice", qty: -2, type: "adjustment", note: "Spoilage - bag got wet", at: atDaysAgo(1, 21, 20), by: users.storeKeeper.name },
       { id: "MOV-5", outletId: "OUT01", itemId: "sugar", qty: 30, type: "received", note: "Order ON-0098", at: atDaysAgo(5, 9, 30), by: users.storeKeeper.name },
-      { id: "MOV-6", outletId: "OUT01", itemId: "sugar", qty: -6, type: "used", note: "Daily stock-out", at: atDaysAgo(1, 21, 5), by: users.storeKeeper.name },
+      { id: "MOV-6", outletId: "OUT01", itemId: "sugar", qty: -6, type: "used", note: "Daily usage", at: atDaysAgo(1, 21, 5), by: users.chef.name },
       { id: "MOV-7", outletId: "OUT01", itemId: "chicken", qty: 25, type: "received", note: "Order ON-0101", at: atDaysAgo(3, 9, 15), by: users.storeKeeper.name },
-      { id: "MOV-8", outletId: "OUT01", itemId: "chicken", qty: -10, type: "used", note: "Daily stock-out", at: atDaysAgo(1, 21, 5), by: users.storeKeeper.name },
+      { id: "MOV-8", outletId: "OUT01", itemId: "chicken", qty: -10, type: "used", note: "Daily usage", at: atDaysAgo(1, 21, 5), by: users.chef.name },
     ];
 
     const sendLog = [
@@ -383,26 +452,33 @@ window.App = window.App || {};
       { id: "SEND-2", supplierId: "SUP-DRY", at: atDaysAgo(1, 15, 2), status: "failed", orderIds: [], lines: 14, note: "Mail server did not answer" },
     ];
 
-    return {
-      version: 1,
+    // A deep copy, so settings changed in the browser never reach the lists above and Reset demo really resets.
+    return JSON.parse(JSON.stringify({
+      version: 2,
       createdAt: new Date().toISOString(),
       session: null,
       nextOrderNumber: orderNumber,
       outlets: outlets,
       suppliers: suppliers,
       items: items.map(function (item) {
-        return { id: item.id, name: item.name, unit: item.unit, category: item.category, price: item.price, hot: item.hot };
+        return { id: item.id, name: item.name, unit: item.unit, category: item.category, price: item.price, hot: item.hot, costGroup: item.costGroup };
       }),
       users: users,
       limits: limits,
       scale: scale,
-      settings: { cutOffTime: "15:00", showReasonsToSupplier: false },
+      settings: { cutOffTime: "15:00", showReasonsToSupplier: false, targets: financeTargets },
       stock: stock,
       orders: orders,
       dailyLogs: dailyLogs,
+      dayRecords: dayRecords,
+      salesLines: salesLines,
+      priceHistory: priceHistory,
+      mealPrices: mealPrices,
+      dailyAmounts: dailyAmounts,
+      lockedMonths: [{ month: lastMonth, by: users.hqApprover.name, at: atDaysAgo(Math.max(0, now.getDate() - 2), 9, 0) }],
       stockMovements: stockMovements,
       sendLog: sendLog,
       readNotices: [],
-    };
+    }));
   };
 })(window.App);
