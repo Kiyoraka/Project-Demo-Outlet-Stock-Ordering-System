@@ -1,4 +1,5 @@
-// Sajian Nusantara - the demo guide: the meeting's own example (100 kg rice -> 80 -> 70) followed through all four roles.
+// Sajian Nusantara - the demo guide: the meeting's own example (100 kg rice -> 80 -> 70) followed from the outlet to the
+// supplier and back, then one kitchen day followed from the people served to the P&L.
 // Each step's button switches to the right role and opens the right page.
 
 window.App = window.App || {};
@@ -67,8 +68,43 @@ App.views = App.views || {};
       button: "Open receiving",
     },
     {
+      title: "The Outlet Manager keys in the people per meal",
+      text: "Breakfast, teas, lunch and dinner. The Chef sees how many to cook for, and Finance's sales are worked out from the same numbers.",
+      role: "outletManager",
+      hash: function () { return "#/people"; },
+      button: "Open people served",
+    },
+    {
+      title: "The Chef logs what the kitchen used",
+      text: "Often used items come first, and halves are fine: 9.5 kg of chicken. Copy yesterday fills the page, then change what was different. Stock goes down once, by what was used. The Chef sees quantities only, never prices.",
+      role: "chef",
+      hash: function () { return "#/usage"; },
+      button: "Open today's usage",
+    },
+    {
+      title: "Finance sees sales, cost and gross profit",
+      text: "The month's total can look fine while the last days run over the target: the banner and the chart show it first. Pick a day to see which outlet, and which items.",
+      role: "finance",
+      hash: function () { return "#/dashboard"; },
+      button: "Open the finance dashboard",
+    },
+    {
+      title: "Finance exports the daily P&L",
+      text: "One column a day, like the Excel file kept today. Export Excel gives a real workbook with working formulas; Print / PDF fits one page. Extra or cancelled meals go in as plus or minus sales lines.",
+      role: "finance",
+      hash: function () { return "#/daily-pl"; },
+      button: "Open the daily P&L",
+    },
+    {
+      title: "HQ corrects a day, then locks the month",
+      text: "Outlet 09 forgot to log a day, so it is left out of the P&L. HQ keys it in with a reason. Once HQ locks a month, nobody can change it: last month is already locked.",
+      role: "hqApprover",
+      hash: function () { return "#/usage?outlet=OUT09&date=" + App.shiftDay(App.dateKey(), -2); },
+      button: "Open the missing day",
+    },
+    {
       title: "HQ sees everything on one dashboard",
-      text: "Waiting approvals, short deliveries, outlets that have not logged today's stock-out and orders over the limit - for all 16 outlets or one. Reports export to Excel and PDF.",
+      text: "Waiting approvals, short deliveries, outlets that have not logged today's usage and orders over the limit - for all 16 outlets or one. Reports export to Excel and PDF.",
       role: "hqApprover",
       hash: function () { return "#/dashboard"; },
       button: "Open the HQ dashboard",
@@ -78,7 +114,7 @@ App.views = App.views || {};
   App.views.guide = function guide() {
     return h("div", { class: "stack" },
       h("h1", { class: "page-title" }, "Demo guide"),
-      ui.actionBanner("Follow one order through all four roles in about five minutes. Each button switches the role for you.", "Start fresh", null, { onClick: App.resetDemo }),
+      ui.actionBanner("Follow one order, then one kitchen day, through all six roles in about ten minutes. Each button switches the role for you.", "Start fresh", null, { onClick: App.resetDemo }),
       h("ol", { class: "guide-steps" }, steps.map(function (step) {
         return h("li", { class: "guide-step" },
           h("div", null,
