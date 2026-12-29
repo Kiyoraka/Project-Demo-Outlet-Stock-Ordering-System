@@ -1,5 +1,5 @@
 // Sajian Nusantara - summary reports (R9): by outlet, by item, ordered vs received and stock usage, for any date range.
-// A daily chart drawn as SVG, the breakdown as bars and a table; Export Excel saves a real CSV file, Print / PDF uses the browser.
+// Usage is valued at the price of its day. A daily chart drawn as SVG, the breakdown as bars and a table; Export Excel saves a real CSV file, Print / PDF uses the browser.
 
 window.App = window.App || {};
 App.views = App.views || {};
@@ -54,53 +54,6 @@ App.views = App.views || {};
     return (line[qtyKey] || 0) * item.price;
   }
 
-  // A column chart of one value per day, drawn as inline SVG
-  function dailyChart(days, valueOfDay, valueLabel) {
-    const width = 720;
-    const height = 220;
-    const left = 56;
-    const bottom = 28;
-    const values = days.map(valueOfDay);
-    const top = Math.max.apply(null, values.concat([1]));
-    const slot = (width - left - 8) / days.length;
-    const bar = Math.max(3, Math.min(34, slot * 0.7));
-    const children = [];
-    [0, 0.5, 1].forEach(function (fraction) {
-      const y = 12 + (height - bottom - 12) * (1 - fraction);
-      children.push(ui.svg("line", { x1: left, x2: width, y1: y, y2: y, stroke: "#E4E0D6", "stroke-width": "1" }));
-      children.push(ui.svg("text", { x: left - 8, y: y + 4, "text-anchor": "end", "font-size": "12", fill: "#4A5568" }, [valueLabel(top * fraction)]));
-    });
-    days.forEach(function (day, index) {
-      const value = values[index];
-      const barHeight = (height - bottom - 12) * (value / top);
-      const x = left + index * slot + (slot - bar) / 2;
-      const rect = ui.svg("rect", { x: x, y: height - bottom - barHeight, width: bar, height: Math.max(0, barHeight), rx: "3", fill: index === days.length - 1 ? "#E8A33D" : "#0F5E5A" },
-        [ui.svg("title", {}, [day + ": " + valueLabel(value)])]);
-      children.push(rect);
-      const labelEvery = Math.ceil(days.length / 10);
-      if (index % labelEvery === 0 || index === days.length - 1) {
-        children.push(ui.svg("text", { x: x + bar / 2, y: height - 8, "text-anchor": "middle", "font-size": "12", fill: "#4A5568" }, [day.slice(8) + "/" + day.slice(5, 7)]));
-      }
-    });
-    return ui.svg("svg", { class: "chart-svg", viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": "Daily chart" }, children);
-  }
-
-  function downloadCsv(fileName, header, rows) {
-    const escape = function (cell) {
-      const text = String(cell === null || cell === undefined ? "" : cell);
-      return /[",\n]/.test(text) ? "\"" + text.replace(/"/g, "\"\"") + "\"" : text;
-    };
-    const csv = [header].concat(rows).map(function (row) { return row.map(escape).join(","); }).join("\r\n");
-    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
-    const link = h("a", { href: URL.createObjectURL(blob), download: fileName });
-    document.body.appendChild(link);
-    link.click();
-    window.setTimeout(function () {
-      URL.revokeObjectURL(link.href);
-      link.remove();
-    }, 500);
-  }
-
   function buildReport(viewKey, dates) {
     const store = App.store;
     const days = daysBetween(dates.from, dates.to);
@@ -121,7 +74,7 @@ App.views = App.views || {};
         .sort(function (a, b) { return b.value - a.value; });
       return {
         title: "Order value per day",
-        chart: dailyChart(days, function (day) {
+        chart: App.charts.daily(days, function (day) {
           return orders.filter(function (order) { return App.dateKey(order.createdAt) === day; }).reduce(function (sum, order) { return sum + store.orderTotal(order); }, 0);
         }, function (value) { return "RM " + Math.round(value); }),
         bars: rows.slice(0, 8).map(function (row) { return { label: row.item.name, value: row.value, valueText: money(row.value) }; }),
@@ -157,7 +110,7 @@ App.views = App.views || {};
       }).filter(function (row) { return row.ordered > 0; }).sort(function (a, b) { return b.difference - a.difference; });
       return {
         title: "Value short per day",
-        chart: dailyChart(days, function (day) {
+        chart: App.charts.daily(days, function (day) {
           return received.filter(function (order) { return App.dateKey(order.receiving.at) === day; }).reduce(function (sum, order) {
             return sum + order.lines.reduce(function (inner, line) { return inner + lineValue(line, "current") - lineValue(line, "received"); }, 0);
           }, 0);
@@ -181,15 +134,19 @@ App.views = App.views || {};
       const logs = store.state.dailyLogs.filter(function (log) { return log.date >= dates.from && log.date <= dates.to; });
       const byItem = {};
       logs.forEach(function (log) {
-        log.entries.forEach(function (entry) { byItem[entry.itemId] = (byItem[entry.itemId] || 0) + entry.qty; });
+        log.entries.forEach(function (entry) {
+          byItem[entry.itemId] = byItem[entry.itemId] || { qty: 0, value: 0 };
+          byItem[entry.itemId].qty += entry.qty;
+          byItem[entry.itemId].value += entry.qty * App.finance.priceOn(entry.itemId, log.date);
+        });
       });
       const rows = Object.keys(byItem).map(function (itemId) {
         const item = store.item(itemId);
-        return { item: item, qty: byItem[itemId], value: byItem[itemId] * item.price };
+        return { item: item, qty: App.finance.round2(byItem[itemId].qty), value: byItem[itemId].value };
       }).sort(function (a, b) { return b.value - a.value; });
       return {
-        title: "Daily stock-out logs received",
-        chart: dailyChart(days, function (day) {
+        title: "Daily usage logs received",
+        chart: App.charts.daily(days, function (day) {
           return logs.filter(function (log) { return log.date === day; }).length;
         }, function (value) { return String(Math.round(value)); }),
         bars: rows.slice(0, 8).map(function (row) { return { label: row.item.name, value: row.value, valueText: format.qty(row.qty, row.item.unit) + " · " + money(row.value) }; }),
@@ -212,7 +169,7 @@ App.views = App.views || {};
     }).sort(function (a, b) { return b.value - a.value; });
     return {
       title: "Order value per day",
-      chart: dailyChart(days, function (day) {
+      chart: App.charts.daily(days, function (day) {
         return orders.filter(function (order) { return App.dateKey(order.createdAt) === day; }).reduce(function (sum, order) { return sum + store.orderTotal(order); }, 0);
       }, function (value) { return "RM " + Math.round(value); }),
       bars: rows.slice(0, 8).map(function (row) { return { label: row.outlet.name + " - " + row.outlet.area, value: row.value, valueText: money(row.value) }; }),
@@ -270,7 +227,7 @@ App.views = App.views || {};
           h("span", { class: "total-amount" }, report.total),
           h("div", { class: "button-row no-print" },
             h("button", { class: "btn btn-outline btn-lg", type: "button", onClick: function () {
-              downloadCsv("sajian-nusantara-" + viewKey + "-" + dates.from + "-to-" + dates.to + ".csv", report.csvHeader, report.csvRows);
+              App.charts.downloadCsv("sajian-nusantara-" + viewKey + "-" + dates.from + "-to-" + dates.to + ".csv", report.csvHeader, report.csvRows);
               ui.toast("Excel file (CSV) downloaded.", "download");
             } }, ui.icon("download"), "Export Excel"),
             h("button", { class: "btn btn-lg", type: "button", onClick: function () { window.print(); } }, ui.icon("printer"), "Print / PDF"))))));

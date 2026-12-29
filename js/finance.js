@@ -55,6 +55,12 @@ window.App = window.App || {};
     return Object.keys(seen).sort().reverse();
   }
 
+  // The month Finance looks at first: this one, or last month while this one has only just begun
+  function openingMonth() {
+    const list = months();
+    return Number(App.dateKey().slice(8)) <= App.EARLY_DAYS && list.length > 1 ? list[1] : list[0];
+  }
+
   // The row of a dated list that was in force on that day. Lists are kept oldest first.
   function inForce(rows, dateKey) {
     let found = rows[0];
@@ -203,9 +209,10 @@ window.App = window.App || {};
     };
   }
 
-  // How many days in a row, up to the latest counted one, were over the target
+  // How many days in a row, up to the latest finished one, were over the target. Today is still running, so it waits.
   function overStreak(days, target) {
-    const counted = days.filter(function (day) { return day.percent !== null; });
+    const today = App.dateKey();
+    const counted = days.filter(function (day) { return day.percent !== null && day.date !== today; });
     let streak = 0;
     for (let i = counted.length - 1; i >= 0 && counted[i].percent > target; i -= 1) {
       streak += 1;
@@ -221,6 +228,7 @@ window.App = window.App || {};
     monthLabel: monthLabel,
     daysInMonth: daysInMonth,
     months: months,
+    openingMonth: openingMonth,
     priceOn: priceOn,
     mealPricesOn: mealPricesOn,
     dailyAmountOn: dailyAmountOn,
