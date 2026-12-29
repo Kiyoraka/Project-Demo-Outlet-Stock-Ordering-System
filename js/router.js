@@ -8,20 +8,27 @@ App.views = App.views || {};
 
   const ui = App.ui;
   const h = ui.h;
-  const ALL = ["storeKeeper", "outletManager", "hqStaff", "hqApprover"];
+  const ALL = ["storeKeeper", "outletManager", "chef", "hqStaff", "hqApprover", "finance"];
+  const ORDERING = ["storeKeeper", "outletManager", "hqStaff", "hqApprover"];
   const HQ = ["hqStaff", "hqApprover"];
+  const MONEY = ["hqStaff", "hqApprover", "finance"];
 
   // pattern -> view; roles who may open it
   const routes = [
     { pattern: "dashboard", view: "dashboard", roles: ALL },
     { pattern: "orders/new", view: "orderForm", roles: ["storeKeeper"] },
     { pattern: "orders/:id/edit", view: "orderForm", roles: ["storeKeeper"] },
-    { pattern: "orders/:id", view: "orderDetail", roles: ALL },
-    { pattern: "orders", view: "orders", roles: ALL },
+    { pattern: "orders/:id", view: "orderDetail", roles: ORDERING },
+    { pattern: "orders", view: "orders", roles: ORDERING },
     { pattern: "approvals", view: "approvals", roles: ["outletManager", "hqStaff", "hqApprover"] },
     { pattern: "receiving/:id", view: "receivingForm", roles: ["storeKeeper"] },
     { pattern: "receiving", view: "receiving", roles: ["storeKeeper", "hqStaff", "hqApprover"] },
-    { pattern: "stock", view: "stock", roles: ALL },
+    { pattern: "stock", view: "stock", roles: ORDERING.concat(["chef"]) },
+    { pattern: "usage", view: "usage", roles: ["chef"].concat(HQ) },
+    { pattern: "people", view: "people", roles: ["outletManager"].concat(HQ) },
+    { pattern: "finance", view: "finance", roles: MONEY },
+    { pattern: "daily-pl", view: "profitLoss", roles: MONEY },
+    { pattern: "sales-lines", view: "salesLines", roles: MONEY },
     { pattern: "supplier-orders", view: "supplierOrders", roles: ["hqApprover"] },
     { pattern: "reports", view: "reports", roles: HQ },
     { pattern: "settings", view: "settings", roles: ["hqApprover"] },
@@ -41,8 +48,21 @@ App.views = App.views || {};
     outletManager: [
       { href: "#/dashboard", label: "Dashboard", icon: "home" },
       { href: "#/approvals", label: "Review orders", icon: "checkCircle", count: "queue" },
+      { href: "#/people", label: "People served", icon: "user" },
       { href: "#/orders", label: "Orders", icon: "list" },
       { href: "#/stock", label: "Stock", icon: "box" },
+      { href: "#/guide", label: "Demo guide", icon: "help" },
+    ],
+    chef: [
+      { href: "#/dashboard", label: "Dashboard", icon: "home" },
+      { href: "#/usage", label: "Today's usage", icon: "clipboard" },
+      { href: "#/stock", label: "Stock", icon: "box" },
+      { href: "#/guide", label: "Demo guide", icon: "help" },
+    ],
+    finance: [
+      { href: "#/dashboard", label: "Dashboard", icon: "home" },
+      { href: "#/daily-pl", label: "Daily P&L", icon: "book" },
+      { href: "#/sales-lines", label: "Sales lines", icon: "edit" },
       { href: "#/guide", label: "Demo guide", icon: "help" },
     ],
     hqStaff: [
@@ -51,6 +71,7 @@ App.views = App.views || {};
       { href: "#/orders", label: "Orders", icon: "list" },
       { href: "#/receiving", label: "Receiving", icon: "inbox" },
       { href: "#/stock", label: "Stock", icon: "box" },
+      { href: "#/finance", label: "Finance", icon: "book" },
       { href: "#/reports", label: "Reports", icon: "chart" },
       { href: "#/guide", label: "Demo guide", icon: "help" },
     ],
@@ -61,6 +82,7 @@ App.views = App.views || {};
       { href: "#/orders", label: "Orders", icon: "list" },
       { href: "#/receiving", label: "Receiving", icon: "inbox" },
       { href: "#/stock", label: "Stock", icon: "box" },
+      { href: "#/finance", label: "Finance", icon: "book" },
       { href: "#/reports", label: "Reports", icon: "chart" },
       { href: "#/settings", label: "Settings", icon: "settings" },
       { href: "#/guide", label: "Demo guide", icon: "help" },
@@ -115,7 +137,7 @@ App.views = App.views || {};
   }
 
   // One-word labels for the phone's bottom bar
-  const shortLabels = { "Dashboard": "Home", "New order": "New", "My orders": "Orders", "Review orders": "Review", "Supplier orders": "Suppliers", "Demo guide": "Guide" };
+  const shortLabels = { "Dashboard": "Home", "New order": "New", "My orders": "Orders", "Review orders": "Review", "Supplier orders": "Suppliers", "People served": "People", "Today's usage": "Usage", "Daily P&L": "P&L", "Sales lines": "Lines", "Demo guide": "Guide" };
   const BOTTOM_TABS = 4;
 
   function isActive(entry, currentPath) {

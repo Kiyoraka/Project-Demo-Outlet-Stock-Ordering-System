@@ -11,10 +11,12 @@ App.views = App.views || {};
   const h = ui.h;
 
   const accounts = [
-    { role: "storeKeeper", icon: "box", note: "Orders, daily stock-out, deliveries" },
-    { role: "outletManager", icon: "store", note: "Checks the outlet's orders" },
+    { role: "storeKeeper", icon: "box", note: "Orders, deliveries, stock counts" },
+    { role: "outletManager", icon: "store", note: "Checks orders, people per meal" },
+    { role: "chef", icon: "edit", note: "Daily usage in the kitchen" },
     { role: "hqStaff", icon: "clipboard", note: "First HQ check" },
     { role: "hqApprover", icon: "checkCircle", note: "Final approval, suppliers, settings" },
+    { role: "finance", icon: "chart", note: "Sales, cost and the P&L" },
   ];
 
   App.views.login = function login() {
