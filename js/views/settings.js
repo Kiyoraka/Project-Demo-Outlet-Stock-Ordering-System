@@ -1,5 +1,6 @@
 // Sajian Nusantara - HQ's settings: order limits with block or warn per item (R13, R14), the people-to-quantity scale (R12),
-// items and prices, the two suppliers' emails (R8), the outlets, and what the supplier may see (R7's toggle).
+// items and prices (a price counts from the day it is changed), the finance targets, the two suppliers' emails (R8), the
+// outlets, and what the supplier may see (R7's toggle).
 
 window.App = window.App || {};
 App.views = App.views || {};
@@ -15,6 +16,7 @@ App.views = App.views || {};
     { key: "limits", label: "Order limits" },
     { key: "scale", label: "People scale" },
     { key: "items", label: "Items & prices" },
+    { key: "finance", label: "Finance" },
     { key: "suppliers", label: "Suppliers" },
     { key: "outlets", label: "Outlets" },
     { key: "sharing", label: "Sending" },
@@ -139,18 +141,75 @@ App.views = App.views || {};
       ], state.items));
   }
 
+  function fromText() {
+    const start = App.store.priceStart();
+    return start === App.dateKey() ? "from today" : "from " + format.date(start + "T12:00:00") + ", because this month is locked";
+  }
+
+  function showPrices(item) {
+    const rows = App.store.state.priceHistory[item.id].slice().reverse();
+    ui.openModal(item.name + " - price history", ui.dataTable([
+      { label: "Counts from", render: function (row) { return h("strong", null, row.from < "2001" ? "The start" : format.date(row.from + "T12:00:00")); } },
+      { label: "Price", num: true, render: function (row) { return format.money(row.price) + " / " + item.unit; } },
+    ], rows));
+  }
+
   function itemsTab() {
     const store = App.store;
-    return ui.dataTable([
+    return h("div", { class: "stack" },
+      h("p", { class: "muted" }, "A new price counts " + fromText() + ". Earlier days keep the price they had, so the P&L of a past day never moves."),
+      ui.dataTable([
       { label: "Item", render: function (item) { return textInput(item.name, "Name of " + item.name, function (value) { item.name = value; saved(); }); } },
       { label: "Unit", render: function (item) { return item.unit; } },
       { label: "Type", render: function (item) { return store.supplierFor(item.category).label; } },
-      { label: "Price (RM)", num: true, render: function (item) { return numberInput(item.price.toFixed(2), "Price of " + item.name, function (value) { item.price = Math.round(value * 100) / 100; saved("Price saved."); }, "0.01"); } },
+      { label: "Price (RM)", num: true, render: function (item) { return numberInput(item.price.toFixed(2), "Price of " + item.name, function (value) { store.setItemPrice(item.id, value); saved("New price saved. It counts " + fromText() + "."); }, "0.01"); } },
+      { label: "Cost line", render: function (item) {
+        const select = h("select", { class: "select", "aria-label": "Cost line of " + item.name, onChange: function () { item.costGroup = select.value; saved("Cost line saved."); } },
+          App.finance.groups.filter(function (group) { return !group.daily; }).map(function (group) { return h("option", { value: group.key, selected: group.key === item.costGroup }, group.label); }));
+        return select;
+      } },
+      { label: "Prices", render: function (item) { return h("button", { class: "btn btn-ghost btn-small", type: "button", onClick: function () { showPrices(item); } }, "History"); } },
       { label: "Hot item", render: function (item) {
         const box = h("input", { type: "checkbox", checked: item.hot, "aria-label": "Hot item " + item.name, style: "width: 24px; height: 24px;", onChange: function () { item.hot = box.checked; saved(); } });
         return box;
       } },
-    ], store.state.items);
+    ], store.state.items));
+  }
+
+  function financeTab() {
+    const store = App.store;
+    const finance = App.finance;
+    const targets = store.state.settings.targets;
+    const start = store.priceStart();
+    const prices = finance.mealPricesOn(start);
+    const sumText = h("p", { class: "muted", "aria-live": "polite" });
+    function showSum() {
+      const sum = finance.round2(finance.groups.reduce(function (total, group) { return total + targets.groups[group.key]; }, 0));
+      const day = finance.fullDayPrice(start);
+      const percent = (sum / day) * 100;
+      sumText.textContent = "Together: " + format.money(sum) + " per person, " + percent.toFixed(1) + "% of a full day's " + format.money(day) + "." +
+        (Math.abs(percent - targets.costPercent) < 0.05 ? " It matches the main target." : " The main target is " + targets.costPercent + "%, so the two do not agree.");
+    }
+    showSum();
+    const main = numberInput(targets.costPercent, "Cost target in percent of sales", function (value) { targets.costPercent = value; saved("Target saved."); showSum(); }, "0.1");
+    return h("div", { class: "stack" },
+      h("div", { class: "field" }, h("span", { class: "field-label" }, "Main target: cost as % of sales"), h("span", { class: "button-row" }, main, "%")),
+      h("h3", null, "Price per person, per meal"),
+      h("p", { class: "muted" }, "A new price counts " + fromText() + ". Earlier days keep theirs."),
+      ui.dataTable([
+        { label: "Meal", render: function (meal) { return h("strong", null, meal.label); } },
+        { label: "Price (RM)", num: true, render: function (meal) { return numberInput(prices[meal.key].toFixed(2), "Price of " + meal.label, function (value) { store.setMealPrice(meal.key, value); saved("Meal price saved. It counts " + fromText() + "."); showSum(); }, "0.01"); } },
+      ], finance.meals),
+      h("h3", null, "Cost lines"),
+      h("p", { class: "muted" }, "Targets are RM per person a day. A daily amount is a cost the Chef does not key in: it is added to every outlet, every day, " + fromText() + "."),
+      ui.dataTable([
+        { label: "Line", render: function (group) { return h("strong", null, group.label); } },
+        { label: "Target per person", num: true, render: function (group) { return numberInput(targets.groups[group.key].toFixed(2), "Target of " + group.label, function (value) { targets.groups[group.key] = finance.round2(value); saved("Target saved."); showSum(); }, "0.01"); } },
+        { label: "Daily amount per outlet", num: true, render: function (group) {
+          return group.daily ? numberInput(finance.dailyAmountOn(group.key, start).toFixed(2), "Daily amount of " + group.label, function (value) { store.setDailyAmount(group.key, value); saved("Daily amount saved. It counts " + fromText() + "."); }, "0.01") : h("span", { class: "muted" }, "From the Chef's usage");
+        } },
+      ], finance.groups),
+      sumText);
   }
 
   function suppliersTab() {
@@ -190,10 +249,10 @@ App.views = App.views || {};
 
   App.views.settings = function settings(params, query) {
     const active = tabs.some(function (tab) { return tab.key === query.tab; }) ? query.tab : "limits";
-    const builders = { limits: limitsTab, scale: scaleTab, items: itemsTab, suppliers: suppliersTab, outlets: outletsTab, sharing: sharingTab };
+    const builders = { limits: limitsTab, scale: scaleTab, items: itemsTab, finance: financeTab, suppliers: suppliersTab, outlets: outletsTab, sharing: sharingTab };
     return h("div", { class: "stack" },
       h("h1", { class: "page-title" }, "Settings"),
-      ui.actionBanner("Changes save as soon as you leave a field and apply to new orders straight away.", null, null, { calm: true }),
+      ui.actionBanner("Changes save as soon as you leave a field and apply straight away.", null, null, { calm: true }),
       h("div", { class: "tabs", role: "tablist" }, tabs.map(function (tab) {
         return h("button", { class: "tab" + (tab.key === active ? " is-active" : ""), type: "button", role: "tab", "aria-selected": String(tab.key === active), onClick: function () {
           App.router.go("#/settings?tab=" + tab.key);
